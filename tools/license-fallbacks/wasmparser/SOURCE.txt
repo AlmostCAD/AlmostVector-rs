@@ -1,0 +1,1 @@
+wasm-encoder 0.263.0 (https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasm-encoder), which has the same repository's licence files

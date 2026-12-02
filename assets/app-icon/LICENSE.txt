@@ -1,0 +1,7 @@
+AlmostVector app icon (vectorcraft.svg, vectorcraft-small.svg and every file derived from them in this
+directory: vectorcraft-1024.png, vectorcraft-macos-512.png, vectorcraft.icns, vectorcraft.ico, the
+vectorcraft-nightly files, hicolor/).
+
+AlmostVector app icon: the AlmostCAD swirl, artwork of the AlmostVector project owner, which replaced
+the upstream icon in this fork. It is not covered by the MIT OR Apache-2.0 licences of the code;
+all rights in it are reserved by its owner.

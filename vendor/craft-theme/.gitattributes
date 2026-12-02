@@ -1,0 +1,2 @@
+# Keep these files byte for byte (the crate's tests compare the built-in files with their written form).
+* -text
