@@ -158,7 +158,7 @@ fn an_anchor_edit_that_changes_nothing_records_no_undo_step() {
 fn a_handle_already_in_place_on_a_smooth_anchor_records_no_undo_step() {
     let (mut s, id) = long_path(100);
     let p = anchor(&s, id, 5).p;
-    let smooth = Anchor { p, h_in: p + Vec2::new(-3.0, 0.0), h_out: p + Vec2::new(0.0, 4.0), kind: AnchorKind::Smooth };
+    let smooth = Anchor { p, h_in: p + Vec2::new(-3.0, 0.0), h_out: p + Vec2::new(0.0, 4.0), kind: AnchorKind::Smooth, arc: 0.0 };
     let path = Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(id).unwrap().path_data_mut().unwrap();
     path.subpaths[0].anchors[5] = smooth;
     for which in ["out", "in"] {
@@ -186,7 +186,7 @@ fn a_handle_already_in_place_on_a_smooth_anchor_records_no_undo_step() {
 fn a_linked_handle_makes_the_anchor_smooth() {
     let (mut s, id) = long_path(100);
     let p = anchor(&s, id, 5).p;
-    let corner = Anchor { p, h_in: p + Vec2::new(-6.0, 8.0), h_out: p + Vec2::new(3.0, 0.0), kind: AnchorKind::Corner };
+    let corner = Anchor { p, h_in: p + Vec2::new(-6.0, 8.0), h_out: p + Vec2::new(3.0, 0.0), kind: AnchorKind::Corner, arc: 0.0 };
     let path = Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(id).unwrap().path_data_mut().unwrap();
     path.subpaths[0].anchors[5] = corner;
     let link = |x: f64, y: f64, ai: usize| json!({"id": id.0, "anchor": ai, "which": "out", "x": x, "y": y, "link": true});
@@ -246,8 +246,13 @@ fn a_repeated_linked_handle_records_no_undo_step() {
     let (mut s, id) = long_path(100);
     let near = anchor(&s, id, 5).p;
     for p in [near, Point::new(3e6, -2e6)] {
-        let corner =
-            Anchor { p, h_in: p + Vec2::new(117.73528366134629, 927.4795508230089), h_out: p + Vec2::new(3.0, 0.0), kind: AnchorKind::Corner };
+        let corner = Anchor {
+            p,
+            h_in: p + Vec2::new(117.73528366134629, 927.4795508230089),
+            h_out: p + Vec2::new(3.0, 0.0),
+            kind: AnchorKind::Corner,
+            arc: 0.0,
+        };
         let path = Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(id).unwrap().path_data_mut().unwrap();
         path.subpaths[0].anchors[5] = corner;
         for i in 0..40 {
@@ -261,7 +266,7 @@ fn a_repeated_linked_handle_records_no_undo_step() {
             assert_eq!(anchor(&s, id, 5), a, "request {i} at {p:?} repeated changed the anchor");
         }
 
-        let skewed = Anchor { p, h_in: p + Vec2::new(-10.0, 1e-8), h_out: p + Vec2::new(10.0, 0.0), kind: AnchorKind::Smooth };
+        let skewed = Anchor { p, h_in: p + Vec2::new(-10.0, 1e-8), h_out: p + Vec2::new(10.0, 0.0), kind: AnchorKind::Smooth, arc: 0.0 };
         let path = Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(id).unwrap().path_data_mut().unwrap();
         path.subpaths[0].anchors[5] = skewed;
         let steps = undo_steps(&s);
@@ -276,7 +281,7 @@ fn a_repeated_linked_handle_records_no_undo_step() {
     // turned into line.
     let p = Point::new(3.9e6, 0.0);
     for h_in in [Point::new(p.x, 1.5e-9), Point::new(p.x - 10.0, 1e-9)] {
-        let off = Anchor { p, h_in, h_out: p + Vec2::new(10.0, 0.0), kind: AnchorKind::Smooth };
+        let off = Anchor { p, h_in, h_out: p + Vec2::new(10.0, 0.0), kind: AnchorKind::Smooth, arc: 0.0 };
         let path = Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(id).unwrap().path_data_mut().unwrap();
         path.subpaths[0].anchors[5] = off;
         let steps = undo_steps(&s);
@@ -288,7 +293,7 @@ fn a_repeated_linked_handle_records_no_undo_step() {
 
     // An other handle on the same side as the linked one is turned to the far side.
     let p = near;
-    let same = Anchor { p, h_in: p + Vec2::new(5.0, 0.0), h_out: p + Vec2::new(10.0, 0.0), kind: AnchorKind::Smooth };
+    let same = Anchor { p, h_in: p + Vec2::new(5.0, 0.0), h_out: p + Vec2::new(10.0, 0.0), kind: AnchorKind::Smooth, arc: 0.0 };
     let path = Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(id).unwrap().path_data_mut().unwrap();
     path.subpaths[0].anchors[5] = same;
     let steps = undo_steps(&s);

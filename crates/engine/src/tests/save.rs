@@ -79,7 +79,10 @@ fn a_confined_save_leaves_out_paths_outside_the_read_root() {
     assert_eq!(run(&mut s, &write_only, "document.save", json!({"path": own}))["path"], json!(own));
     // A save without a path known suggests the document's folder.
     let r = run(&mut s, &write_only, "file.saveCopy", json!({}));
-    assert!(r.get("folder").is_none() && r["name"] == format!("doc copy.{}", vectorcraft_format::FILE_EXTENSION) && r.get("dataBase64").is_some(), "{r}");
+    assert!(
+        r.get("folder").is_none() && r["name"] == format!("doc copy.{}", vectorcraft_format::FILE_EXTENSION) && r.get("dataBase64").is_some(),
+        "{r}"
+    );
     assert_eq!(run(&mut s, &both, "file.saveCopy", json!({}))["folder"], json!(hidden));
     let _ = std::fs::remove_dir_all(d);
 }
@@ -232,7 +235,10 @@ fn save_a_copy_keeps_the_path_title_and_modified_state() {
     s.execute("document.save", &json!({"path": native})).unwrap();
     rect(&mut s);
     let r = s.execute("file.saveCopy", &json!({})).unwrap();
-    assert_eq!((r["name"].as_str(), r["folder"].as_str()), (Some(format!("poster copy.{}", vectorcraft_format::FILE_EXTENSION).as_str()), Some(d.to_string_lossy().as_ref())));
+    assert_eq!(
+        (r["name"].as_str(), r["folder"].as_str()),
+        (Some(format!("poster copy.{}", vectorcraft_format::FILE_EXTENSION).as_str()), Some(d.to_string_lossy().as_ref()))
+    );
     let copy = path(&d, "poster copy.svg");
     s.execute("file.saveCopy", &json!({"path": copy})).unwrap();
     assert!(std::fs::read_to_string(&copy).unwrap().starts_with("<?xml"));
@@ -409,7 +415,10 @@ fn save_plans_suggest_names_and_folders() {
     s.execute("file.info", &json!({"title": "Map"})).unwrap();
     let plan = |s: &Session, mode, p: Value| save_plan(s, mode, &p).unwrap();
     let p = plan(&s, SaveMode::Save, json!({}));
-    assert_eq!((p.path, p.name.as_str(), p.format.id, p.folder), (None, format!("Map.{}", vectorcraft_format::FILE_EXTENSION).as_str(), "vectorcraft", None));
+    assert_eq!(
+        (p.path, p.name.as_str(), p.format.id, p.folder),
+        (None, format!("Map.{}", vectorcraft_format::FILE_EXTENSION).as_str(), "vectorcraft", None)
+    );
     assert_eq!(plan(&s, SaveMode::Copy, json!({"format": "pdf"})).name, "Map copy.pdf");
     assert_eq!(plan(&s, SaveMode::Template, json!({"format": "svg"})).format.id, "template", "a template is native or .ait");
     // A native template by default; .ait when the format, else the path, names it.
@@ -829,5 +838,36 @@ fn a_guide_hidden_or_locked_on_its_own_survives_save_and_reopen() {
         let flags: Vec<_> = s.doc().unwrap().doc.ruler_guides().iter().map(|g| (g.pos, g.hidden, g.locked)).collect();
         assert_eq!(flags, [(10.0, false, false), (20.0, true, false), (30.0, false, true)], "{ext}");
     }
+    let _ = std::fs::remove_dir_all(d);
+}
+
+/// The true arcs of every path in the document, path by path in paint order (docs/arcs.md).
+fn arc_counts(s: &Session) -> Vec<usize> {
+    let mut v = vec![];
+    s.doc().unwrap().doc.walk(|n| {
+        if let Some(p) = n.path_data() {
+            v.push(p.arc_count());
+        }
+    });
+    v
+}
+
+/// docs/arcs.md, step E: a circle drawn with the Ellipse tool is four true arcs, and they stay arcs
+/// through a move, Copy and Paste, Save, Close and Open.
+#[test]
+fn a_circle_keeps_its_true_arcs_through_move_paste_save_and_open() {
+    let d = dir("arcs");
+    let mut s = session();
+    s.execute("shape.ellipse", &json!({"x": 20, "y": 20, "width": 36, "height": 36})).unwrap();
+    assert_eq!(arc_counts(&s), [4], "a circle is four quarter arcs");
+    s.execute("object.move", &json!({"dx": 7.5, "dy": -3})).unwrap();
+    s.execute("edit.copy", &json!({})).unwrap();
+    s.execute("edit.paste", &json!({})).unwrap();
+    assert_eq!(arc_counts(&s), [4, 4], "the moved circle and its pasted copy");
+    let p = path(&d, &format!("arcs.{}", vectorcraft_format::FILE_EXTENSION));
+    s.execute("document.save", &json!({"path": p})).unwrap();
+    s.execute("file.close", &json!({})).unwrap();
+    s.execute("document.open", &json!({"path": p})).unwrap();
+    assert_eq!(arc_counts(&s), [4, 4], "the arcs are read back from the file");
     let _ = std::fs::remove_dir_all(d);
 }

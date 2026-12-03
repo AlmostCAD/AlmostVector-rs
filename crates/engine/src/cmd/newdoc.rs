@@ -207,7 +207,7 @@ impl Default for DocSettings {
             name: "Letter".into(),
             width: 612.0,
             height: 792.0,
-            units: Unit::Points,
+            units: Unit::Inches,
             artboards: 1,
             layout: ArtboardLayout::GridByRow,
             columns: 0,

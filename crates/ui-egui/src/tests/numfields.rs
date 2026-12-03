@@ -11,7 +11,6 @@ use craft::ui::testing::Fixture;
 use craft::ui::text::NumberField;
 use egui::{Key, Modifiers};
 use serde_json::json;
-use vectorcraft_engine::Session;
 
 use super::scrub::window;
 use crate::{VectorcraftApp, fields}; // PLAN: assumed `fields` is the module of wg.S8
@@ -55,7 +54,7 @@ fn a_percentage_typed_in_a_field_is_a_share_of_the_value_before_it() {
 /// field is points and a typed unit still wins; off, it is picas. Any other unit's field reads it in its own unit.
 #[test]
 fn bare_numbers_in_picas_fields_are_points_when_the_preference_says_so() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     let mut read = |on: bool, shown: UnitKind, text: &str| {
         app.run("prefs.set", json!({"key": "numbersWithoutUnitsArePoints", "value": on})).expect("the preference is set");
         let flag = app.session.prefs.numbers_without_units_are_points;
@@ -86,7 +85,7 @@ fn bare_numbers_in_picas_fields_are_points_when_the_preference_says_so() {
 /// acts on the press: a click that selects another object must not get the typed value.
 #[test]
 fn a_press_on_the_canvas_commits_to_the_object_being_edited() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).expect("a document");
     // The big rectangle first, so the small one drawn after it is the selection; the click below lands on the big one.
     app.session.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 400, "height": 300})).expect("the big rectangle");

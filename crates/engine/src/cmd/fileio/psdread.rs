@@ -276,7 +276,7 @@ fn saved_path(data: &[u8], width: f64, height: f64) -> PathData {
                 let Some(sp) = subpaths.last_mut() else { continue };
                 left -= 1;
                 let kind = if matches!(sel, 1 | 4) { AnchorKind::Smooth } else { AnchorKind::Corner };
-                sp.anchors.push(Anchor { h_in: a, p: b, h_out: c, kind });
+                sp.anchors.push(Anchor { h_in: a, p: b, h_out: c, kind, arc: 0.0 });
             }
             8 => all_pixels = [c0, c1] == [0, 1],
             _ => {}

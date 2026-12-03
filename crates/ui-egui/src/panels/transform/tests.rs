@@ -45,7 +45,7 @@ fn blank(v: Option<String>) -> bool {
 }
 
 fn new_app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app
 }
@@ -163,7 +163,7 @@ fn a_rectangle_shows_linked_and_unlinked_corner_types() {
 #[test]
 fn a_rectangle_corner_kind_without_a_selected_rectangle_changes_nothing() {
     use vectorcraft_geom::shapes::CornerKind::Chamfer;
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("shape.polygon", json!({"cx": 150, "cy": 150, "radius": 40, "sides": 6})).unwrap();
     let st = app.session.active().unwrap();
@@ -181,7 +181,7 @@ fn a_rectangle_corner_kind_without_a_selected_rectangle_changes_nothing() {
 fn a_rectangle_corner_kind_applies_a_merge_on_another_thread_first() {
     use vectorcraft_geom::shapes::CornerKind::Chamfer;
     use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 200})).unwrap();
     for k in 0..40 {
         app.run("shape.rectangle", json!({"x": k * 10, "y": 0, "width": 20, "height": 20})).unwrap();
@@ -340,7 +340,7 @@ fn a_line_shows_and_takes_its_line_properties() {
 
 #[test]
 fn the_artboard_tool_shows_the_active_artboard() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 30})).unwrap();
     let mut p = panel(app);
@@ -537,7 +537,7 @@ fn the_control_bar_fields_use_the_shared_reference_point() {
     let revision = |p: &Panel| p.app().session.active().unwrap().revision;
     let steps = |p: &Panel| p.app().session.active().unwrap().history.undo.len();
     for (refi, (x, y), new_x, moved, sized) in cases {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 20, "width": 100, "height": 50})).unwrap();
         app.ui.transform_panel.reference_point = refi;
@@ -625,7 +625,7 @@ fn artboard_fields_keep_the_reference_point() {
 
 /// A 100 × 60 rectangle at (100, 40), selected, in a new app.
 fn shear_app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 40, "width": 100, "height": 60})).unwrap();
     app
@@ -758,7 +758,7 @@ fn align_to_pixel_grid_kept_state_equals_a_full_measure() {
         assert_eq!(pixel_aligned_ids(app), full.map_or(vec![], |f| f.2), "{why}");
         shown
     }
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     assert_eq!(same(&mut app, "no document"), None);
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     assert_eq!(same(&mut app, "nothing selected"), None);
@@ -847,7 +847,7 @@ fn align_to_pixel_grid_state_is_measured_once_per_revision() {
 #[test]
 fn align_new_objects_menu_item_toggles_the_active_document() {
     const ID: &str = "ui.transform.alignNewObjects";
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     assert!(!enabled(&app, ID), "no document");
     // The command refuses with no document; the refusal is what is checked next.
     let _ = app.run(ID, json!({}));
@@ -873,7 +873,7 @@ fn align_new_objects_menu_item_toggles_the_active_document() {
 
 /// An app with a document and the Transform panel closed.
 fn app_without_transform_panel() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     if crate::panel_docking::visible(&app, "transform") {
         app.run("window.panel.close", json!({"panel": "transform"})).unwrap();
@@ -1052,4 +1052,26 @@ fn polygon_sides_slider_drag_is_one_undo_step() {
     p.release();
     assert_eq!(polygon_sides(&p.app()), 6);
     assert_eq!(undo_depth(&p.app()), depth, "a canceled drag records no undo step");
+}
+
+/// The shop's defaults (a fresh set of preferences): the Control bar reads inches, from the
+/// artboard's bottom-left corner with Y up, and a typed Y is a height above that corner; with
+/// Origin at Bottom Left, Y Up off it reads down from the top-left corner again.
+#[test]
+fn the_shop_defaults_read_inches_up_from_the_artboards_bottom_left_corner() {
+    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    // A 6 × 4 in sheet and a 2 × 1 in part whose centre is 2 in from the left and 1 in below the top.
+    app.run("file.new", json!({"width": 432, "height": 288})).unwrap();
+    app.run("shape.rectangle", json!({"x": 72, "y": 36, "width": 144, "height": 72})).unwrap();
+    let mut p = Panel::new(app, bar);
+    p.room(egui::vec2(1600.0, 200.0));
+    let inches = |v: f64| Unit::Inches.format(v * 72.0);
+    assert_eq!((p.value("X position"), p.value("Y position")), (Some(inches(2.0)), Some(inches(3.0))), "3 in up from the bottom");
+    assert_eq!(p.value("Width"), Some(inches(2.0)));
+    // 1 in up from the bottom edge: the centre 3 in down the 4 in sheet.
+    p.type_into("Y position", "1");
+    assert_eq!(p.app().selection_box().unwrap().rect, Rect::new(72.0, 180.0, 216.0, 252.0));
+    p.app().run("prefs.set", json!({"key": "cadCoordinates", "value": false})).unwrap();
+    p.frame();
+    assert_eq!(p.value("Y position"), Some(inches(3.0)), "Y down: 3 in below the top");
 }

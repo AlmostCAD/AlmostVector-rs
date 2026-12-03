@@ -158,7 +158,7 @@ pub fn curvature_move(sp: &mut SubPath, i: usize, q: Point) -> bool {
         own[side] *= s;
         ends[side] = Some(*b);
     }
-    let mut m = Anchor { p: q, h_in: q + own[0], h_out: q + own[1], kind: a.kind };
+    let mut m = Anchor { p: q, h_in: q + own[0], h_out: q + own[1], kind: a.kind, arc: 0.0 };
     if a.kind == AnchorKind::Smooth {
         match ends {
             [Some(prev), Some(next)] => {
@@ -205,7 +205,7 @@ pub fn curvature_smooth(sp: &mut SubPath, i: usize) -> bool {
     let [prev, next] = neighbours(sp, i).map(at);
     let Some(a) = sp.anchors.get(i).copied() else { return false };
     let m = match (prev, next) {
-        (Some(b), Some(c)) => smooth_handles(b.p, a.p, c.p).map(|(h_in, h_out)| Anchor { p: a.p, h_in, h_out, kind: AnchorKind::Smooth }),
+        (Some(b), Some(c)) => smooth_handles(b.p, a.p, c.p).map(|(h_in, h_out)| Anchor { p: a.p, h_in, h_out, kind: AnchorKind::Smooth, arc: 0.0 }),
         (None, Some(c)) => end_handle(a.p, &c, true).map(|h_out| Anchor { h_in: a.p, h_out, ..Anchor::corner(a.p) }),
         (Some(b), None) => end_handle(a.p, &b, false).map(|h_in| Anchor { h_in, h_out: a.p, ..Anchor::corner(a.p) }),
         (None, None) => None,
@@ -299,7 +299,7 @@ pub fn curvature_remove(sp: &mut SubPath, i: usize) -> bool {
         let [b, c] = neighbours(sp, j).map(|k| k.and_then(|k| sp.anchors.get(k)).map(|x| x.p));
         let Some(x) = sp.anchors.get(j).map(|x| x.p) else { continue };
         let fresh = match (b, c) {
-            (Some(b), Some(c)) => smooth_handles(b, x, c).map(|(h_in, h_out)| Anchor { p: x, h_in, h_out, kind: AnchorKind::Smooth }),
+            (Some(b), Some(c)) => smooth_handles(b, x, c).map(|(h_in, h_out)| Anchor { p: x, h_in, h_out, kind: AnchorKind::Smooth, arc: 0.0 }),
             _ => None,
         };
         if let Some(y) = sp.anchors.get_mut(j) {
@@ -363,7 +363,7 @@ fn bend_last(sp: &mut SubPath, to: Point, how: EndCurve) {
     match how {
         EndCurve::Corner => e.retract(),
         EndCurve::Smooth => match prev.and_then(|b| smooth_handles(b.p, e.p, to)) {
-            Some((h_in, h_out)) => *e = Anchor { p: e.p, h_in, h_out, kind: AnchorKind::Smooth },
+            Some((h_in, h_out)) => *e = Anchor { p: e.p, h_in, h_out, kind: AnchorKind::Smooth, arc: 0.0 },
             // Nothing before it, or no direction: the new point has no handle yet for an end
             // handle to aim at, so the segment stays straight (two points are a line).
             None => e.retract(),

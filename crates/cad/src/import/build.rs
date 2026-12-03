@@ -500,7 +500,10 @@ impl<'d, 'a> Build<'d, 'a> {
         super::curve::bounds(&bp)?;
         let paint = Paint::solid(rgb_color(self.rgb(p, inh)));
         let scale = map.determinant().abs().sqrt();
-        let path = PathData::from_bezpath(&bp);
+        let mut path = PathData::from_bezpath(&bp);
+        // Circles, arcs and bulges are drawn as exact arc cubics: they become the drawing's true
+        // arcs again (docs/arcs.md); a stretched arc (an ellipse) stays the cubics it is.
+        path.mark_arcs();
         // A compound path's loops each keep a copy of its appearance, beside its own.
         let copies = if path.subpaths.len() > 1 { path.subpaths.len() + 1 } else { 1 };
         let appearance = if fill {

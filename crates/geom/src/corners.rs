@@ -349,8 +349,8 @@ pub fn cut_corners(path: &PathData, radii: &[f64], kinds: &[CornerKind]) -> (Pat
             let h_out = trimmed.get(i).copied().flatten().map_or(a.h_out, |(h, _)| h);
             match cuts.get(i).copied().flatten() {
                 Some(c) => {
-                    let start = Anchor { p: c.start, h_in, h_out: c.h_out, kind: AnchorKind::Corner };
-                    let end = Anchor { p: c.end, h_in: c.h_in, h_out, kind: AnchorKind::Corner };
+                    let start = Anchor { p: c.start, h_in, h_out: c.h_out, kind: AnchorKind::Corner, arc: 0.0 };
+                    let end = Anchor { p: c.end, h_in: c.h_in, h_out, kind: AnchorKind::Corner, arc: 0.0 };
                     if i == 0 && sp.closed {
                         closing = Some(start);
                     } else {
@@ -374,7 +374,10 @@ pub fn cut_corners(path: &PathData, radii: &[f64], kinds: &[CornerKind]) -> (Pat
         subpaths.push(SubPath::new(anchors, sp.closed));
         sources.push(from);
     }
-    (PathData::new(subpaths), sources)
+    // Round corners are quarter-circle arcs where they meet straight sides (docs/arcs.md).
+    let mut out = PathData::new(subpaths);
+    out.mark_arcs();
+    (out, sources)
 }
 
 #[cfg(test)]

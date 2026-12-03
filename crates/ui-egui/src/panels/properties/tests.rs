@@ -2,7 +2,6 @@
 // differs from the one assumed here fails with the visible names listed.
 use egui::{Event, Key, Modifiers};
 use serde_json::Value;
-use vectorcraft_engine::Session;
 
 use super::appearance_section::global_edit_results;
 use super::*;
@@ -138,7 +137,7 @@ fn the_global_edit_result_count_is_cached() {
 fn artboard_coordinate_fields_move_art_in_properties_and_transform() {
     for draw in [show as fn(&mut VectorcraftApp, &mut Ui), super::super::transform::show] {
         for move_art in [false, true] {
-            let mut app = VectorcraftApp::new(Session::new(), Default::default());
+            let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
             app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
             let id = app.run("shape.rectangle", json!({"x": 10, "y": 20, "width": 30, "height": 40})).unwrap()["id"].as_u64().unwrap();
             app.select_tool("artboard");
@@ -180,7 +179,7 @@ fn a_lone_percentage_in_w_is_that_share_of_the_width() {
 /// Three landscape artboards, with Artboards 1 and 3 selected with the Artboard tool (Artboard
 /// 1 active): 200 × 100, 200 × 100 and 300 × 150.
 fn two_selected_artboards() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     app.run("artboard.setProps", json!({"index": 2, "width": 300, "height": 150})).unwrap();
     app.select_tool("artboard");
@@ -221,7 +220,7 @@ fn artboard_width_resizes_every_selected_artboard_in_properties_and_transform() 
 fn properties_variable_font_button_for_variable_type() {
     use vectorcraft_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
     vectorcraft_text::FontDb::global().add_font(two_axis_font().unwrap());
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let plain = app.run("text.create", json!({"x": 20, "y": 50, "text": "Static"})).unwrap()["id"].clone();
     let id = app.run("text.create", json!({"x": 20, "y": 120, "text": "lIn", "font": TWO_AXIS_FAMILY})).unwrap()["id"].clone();
@@ -237,7 +236,7 @@ fn properties_variable_font_button_for_variable_type() {
 /// trimmed; an empty name changes nothing. One rename is one command and one undo step.
 #[test]
 fn edit_artboards_renames_the_active_artboard() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     app.select_tool("artboard");
     super::super::artboards::select(&mut app, 1);
@@ -295,7 +294,7 @@ fn edit_artboards_fill_sets_every_selected_artboard() {
 }
 
 fn artboard_deletion_app(count: usize) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": count})).unwrap();
     for i in 0..count {
         app.run("shape.rectangle", json!({"x": i * 250 + 10, "y": 10, "width": 30, "height": 20})).unwrap();
@@ -667,7 +666,7 @@ fn artboard_history_valid_multiselection_survives_undo_redo() {
 /// orientation; the other orientation swaps its width and height, its corner staying put.
 #[test]
 fn edit_artboards_shows_the_preset_and_flips_the_orientation() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"preset": "Letter"})).unwrap();
     app.run("artboard.setProps", json!({"index": 0, "x": 10, "y": 20})).unwrap();
     app.select_tool("artboard");
@@ -735,7 +734,7 @@ fn edit_artboards_preset_sizes_every_selected_artboard() {
 /// (here the other orientation) takes the art on the artboard along.
 #[test]
 fn edit_artboards_scales_the_art_with_scale_artwork_with_artboard() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     let r = app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap();
     app.select_tool("artboard");
@@ -759,7 +758,7 @@ fn undo_depth(app: &VectorcraftApp) -> usize {
 }
 
 fn new_app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
@@ -1097,7 +1096,7 @@ fn one_effect_has_a_delete_icon_in_appearance() {
 /// A rectangle at 100, 100, 100 × 60 pt, selected, with `then` run on it, and the Transform
 /// panel's reference point on the top-left square.
 fn reference_setup(then: &[(&str, Value)]) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 60})).unwrap();
     for (id, p) in then {
@@ -1180,7 +1179,7 @@ fn a_symbol_instance_turns_about_its_registration_point() {
 /// panel shows the art's sections.
 #[test]
 fn selected_guides_show_their_position_in_a_transform_section() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     let v = app.run("guide.add", json!({"vertical": true, "pos": 30})).unwrap()["index"].as_u64().unwrap();
     let h = app.run("guide.add", json!({"vertical": false, "pos": 20})).unwrap()["index"].as_u64().unwrap();
@@ -1346,7 +1345,7 @@ fn detach_takes_the_chosen_object_off_the_path() {
 #[test]
 fn vertical_alignment_buttons_align_the_selected_area_type() {
     use vectorcraft_doc::{NodeId, VerticalAlign};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 500, "height": 400})).unwrap();
     let make = |app: &mut VectorcraftApp, x: f64, y: f64| {
         app.run("text.create", json!({"x": x, "y": y, "text": "Panel", "area": {"width": 100, "height": 120}})).unwrap()["id"].as_u64().unwrap()
@@ -1399,7 +1398,7 @@ fn vertical_alignment_buttons_align_the_selected_area_type() {
 /// threaded frames turn the checkbox off.
 #[test]
 fn dynamic_text_rows_follow_the_selected_area_type() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 500, "height": 400})).unwrap();
     let make = |app: &mut VectorcraftApp, x: f64, y: f64| {
         app.run("text.create", json!({"x": x, "y": y, "text": "Panel\ntext", "area": {"width": 100, "height": 120}})).unwrap()["id"].as_u64().unwrap()
@@ -1457,7 +1456,7 @@ fn series_groups(app: &VectorcraftApp, graph: u64) -> Vec<u64> {
 /// own, and a combined graph selected whole shows neither.
 #[test]
 fn the_graph_sections_column_and_marker_follow_the_series_they_would_change() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     let g = graph_doc(&mut app, "column", 0.0);
     app.run("graph.setType", json!({"seriesIndexes": [1], "type": "line"})).unwrap();
     app.run("select.set", json!({"ids": [g]})).unwrap();
@@ -1496,7 +1495,7 @@ fn the_graph_sections_column_and_marker_follow_the_series_they_would_change() {
 /// The Graph section shows only while everything selected is one graph or lies in it.
 #[test]
 fn the_graph_section_needs_one_graph_selected() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     let a = graph_doc(&mut app, "column", 0.0);
     let b = graph_doc(&mut app, "column", 300.0);
     let rect = app.run("shape.rectangle", json!({"x": 600, "y": 0, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
@@ -1522,7 +1521,7 @@ fn the_graph_section_needs_one_graph_selected() {
 fn character_section_shows_the_type_tool_selections_style() {
     use vectorcraft_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
     vectorcraft_text::FontDb::global().add_font(two_axis_font().unwrap());
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.session.select_tool("type", Default::default()).unwrap();
     // Regular 0..8, Bold 8..13, Condensed 13..22.

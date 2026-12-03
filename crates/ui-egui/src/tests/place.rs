@@ -63,7 +63,7 @@ fn png(w: u32, h: u32, ppi: f64) -> Vec<u8> {
 /// An app reading files from disk, as the desktop host's does, in a window with no document.
 fn reading() -> VectorcraftApp {
     let services = crate::Services { read: Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string()))), ..Default::default() };
-    crate::testing::windowed(VectorcraftApp::new(Session::new(), services))
+    crate::testing::windowed(VectorcraftApp::new(crate::testing::classic_session(), services))
 }
 
 /// [`reading`] with a 400×300 document.

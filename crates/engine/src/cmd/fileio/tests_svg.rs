@@ -7,7 +7,7 @@ use super::*;
 
 fn session(artboards: usize) -> Session {
     let mut s = Session::new();
-    s.execute("file.new", &json!({"width": 200, "height": 100, "artboards": artboards})).unwrap();
+    s.execute("file.new", &json!({"width": 200, "height": 100, "artboards": artboards, "units": "Points"})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10.123456, "y": 10, "width": 50, "height": 40})).unwrap();
     s
 }
@@ -65,6 +65,20 @@ pub(super) fn image_session() -> Session {
     let mut s = Session::new();
     s.execute("document.open", &json!({"name": "dot.png", "dataBase64": vectorcraft_format::base64_encode(&png)})).unwrap();
     s
+}
+
+/// An SVG of a document in inches (the shop default) reads back at the same size: its width in
+/// inches is written precisely enough.
+#[test]
+fn an_inch_document_reads_back_at_its_size() {
+    let mut s = Session::new();
+    s.execute("file.new", &json!({"width": 200, "height": 100})).unwrap();
+    s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap();
+    let out = svg(&mut s, json!({}));
+    assert!(out.contains("in\""), "written in inches: {out}");
+    let back = vectorcraft_svg::import(&out).unwrap();
+    let w = back.artboards[0].rect.width();
+    assert!((w - 200.0).abs() < 200.0 * 1e-6, "{w}");
 }
 
 #[test]

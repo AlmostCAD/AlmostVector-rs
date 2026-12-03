@@ -1356,9 +1356,9 @@ pub(crate) fn png_clip(png: &[u8]) -> Option<vectorcraft_geom::PathData> {
         return None;
     }
     let keywords = [[CLIP_KEYWORD.as_bytes(), &[0]].concat(), [OLD_CLIP_KEYWORD.as_bytes(), &[0]].concat()];
-    let json = super::ppi::png_chunks(png).take_while(|(ty, _)| *ty != b"IDAT").find_map(|(ty, data)| {
-        keywords.iter().find_map(|keyword| data.strip_prefix(keyword.as_slice()).filter(|_| ty == b"tEXt"))
-    })?;
+    let json = super::ppi::png_chunks(png)
+        .take_while(|(ty, _)| *ty != b"IDAT")
+        .find_map(|(ty, data)| keywords.iter().find_map(|keyword| data.strip_prefix(keyword.as_slice()).filter(|_| ty == b"tEXt")))?;
     if json.len() > MAX_PNG_CLIP {
         return None;
     }
@@ -1382,7 +1382,11 @@ pub(crate) fn image_clip(blob: &ImageBlob) -> Option<vectorcraft_geom::PathData>
     }
     let mut buf = ValueBuffer::empty(Type::ASCII);
     ifd.find_tag_buf(Tag::ImageDescription, &mut buf).ok()??;
-    let json = buf.as_bytes().strip_prefix(CLIP_KEYWORD.as_bytes()).or_else(|| buf.as_bytes().strip_prefix(OLD_CLIP_KEYWORD.as_bytes()))?.strip_prefix(b"\n")?;
+    let json = buf
+        .as_bytes()
+        .strip_prefix(CLIP_KEYWORD.as_bytes())
+        .or_else(|| buf.as_bytes().strip_prefix(OLD_CLIP_KEYWORD.as_bytes()))?
+        .strip_prefix(b"\n")?;
     let json = json.strip_suffix(b"\0").unwrap_or(json);
     if json.len() > MAX_PNG_CLIP {
         return None;

@@ -93,7 +93,7 @@ fn closed(segs: &[CubicBez], kind: AnchorKind) -> Result<SubPath, BridgeError> {
     let anchors: Vec<Anchor> = (0..count)
         .filter_map(|i| {
             let (prev, seg) = (segs.get((i + count - 1) % count)?, segs.get(i)?);
-            Some(Anchor { p: seg.p0, h_in: prev.p2, h_out: seg.p1, kind })
+            Some(Anchor { p: seg.p0, h_in: prev.p2, h_out: seg.p1, kind, arc: 0.0 })
         })
         .collect();
     let finite_point = |p: Point| p.x.is_finite() && p.y.is_finite();

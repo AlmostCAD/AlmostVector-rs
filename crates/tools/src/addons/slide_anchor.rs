@@ -207,6 +207,7 @@ mod tests {
             h_in: Point::new(h.0, h.1),
             h_out: Point::new(o.0, o.1),
             kind: vectorcraft_geom::AnchorKind::Smooth,
+            arc: 0.0,
         };
         let sp = SubPath::new(
             vec![

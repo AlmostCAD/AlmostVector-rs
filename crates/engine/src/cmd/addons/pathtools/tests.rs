@@ -1155,7 +1155,7 @@ fn the_tangent_circle_tool_keeps_its_first_segment_when_drawing_fails() {
     let at = |s: &mut Session, kind, x, y| s.pointer(&PointerEvent::new(kind, x, y), view);
     let shown = |s: &mut Session| {
         at(s, PointerKind::Move, 200.0, 139.0).unwrap();
-        s.overlays(view).iter().any(|o| matches!(o, Overlay::Measure { text, .. } if text.starts_with("R: 20.00")))
+        s.overlays(view).iter().any(|o| matches!(o, Overlay::Measure { text, .. } if text.starts_with("R: 0.28")))
     };
     at(&mut s, PointerKind::Down, 150.0, 101.0).unwrap();
     at(&mut s, PointerKind::Up, 150.0, 101.0).unwrap();

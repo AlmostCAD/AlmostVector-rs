@@ -1591,6 +1591,32 @@ fn shape_commands_refuse_a_number_or_boolean_given_as_text() {
     s.execute("shape.arc", &json!({"x1": 0, "y1": 0, "x2": 50, "y2": 50, "closed": false})).unwrap();
 }
 
+/// `path.create` (what the agent tools draw paths with) makes an arc in the path data a true arc of
+/// the drawing, on its circle, and leaves its straight segments lines (docs/arcs.md).
+#[test]
+fn path_create_draws_the_arcs_of_its_path_data_as_true_arcs() {
+    let mut s = session();
+    // A slot: 72 pt sides, a half circle of radius 18 pt at each end.
+    let d = "M0 0 L72 0 A18 18 0 0 1 72 36 L0 36 A18 18 0 0 1 0 0 Z";
+    let id = NodeId(s.execute("path.create", &json!({"d": d})).unwrap()["id"].as_u64().unwrap());
+    let doc = &s.doc().unwrap().doc;
+    let path = doc.node(id).unwrap().path_data().unwrap();
+    assert!(path.arc_count() >= 2, "each half circle is arcs: {}", path.arc_count());
+    let sp = &path.subpaths[0];
+    let n = sp.anchors.len();
+    let mut sweep = 0.0;
+    for i in 0..sp.segment_count() {
+        if let Some(b) = sp.arc_at(i) {
+            let (_, r, turn) = vectorcraft_geom::bulge::arc_of(sp.anchors[i].p, sp.anchors[(i + 1) % n].p, b).unwrap();
+            assert!((r - 18.0).abs() < 1e-9, "radius {r}");
+            sweep += turn.abs();
+        }
+    }
+    assert!((sweep - std::f64::consts::TAU).abs() < 1e-9, "the two half circles make a whole turn: {sweep}");
+    let plain = NodeId(s.execute("path.create", &json!({"d": "M0 100 C30 90 60 130 90 100"})).unwrap()["id"].as_u64().unwrap());
+    assert_eq!(s.doc().unwrap().doc.node(plain).unwrap().path_data().unwrap().arc_count(), 0, "a free curve is no arc");
+}
+
 /// `path.create` given path data (`d`) refuses a `closed` other than true, false or null, as it does
 /// with `anchors`, and draws nothing; with true, false or null it draws the path data, which alone
 /// decides whether the path is closed.

@@ -286,7 +286,7 @@ fn curvature_remove_curves_through_the_remaining_points() {
 /// with the segment's chord.
 #[test]
 fn curvature_remove_keeps_a_corner_neighbors_handle_direction() {
-    let corner = Anchor { p: pt(100.0, 0.0), h_in: pt(80.0, -20.0), h_out: pt(120.0, -30.0), kind: AnchorKind::Corner };
+    let corner = Anchor { p: pt(100.0, 0.0), h_in: pt(80.0, -20.0), h_out: pt(120.0, -30.0), kind: AnchorKind::Corner, arc: 0.0 };
     let mut sp = SubPath::new(vec![Anchor::corner(pt(0.0, 0.0)), corner, Anchor::corner(pt(200.0, 0.0)), Anchor::corner(pt(300.0, 0.0))], false);
     assert!(curvature_remove(&mut sp, 2));
     let c = sp.anchors[1];

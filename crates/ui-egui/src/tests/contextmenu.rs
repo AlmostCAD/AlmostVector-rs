@@ -5,13 +5,12 @@ use craft::menu::Node;
 use egui::{Event, PointerButton, Pos2, Rect, vec2};
 use serde_json::json;
 use vectorcraft_doc::{NodeId, NodeKind};
-use vectorcraft_engine::Session;
 use vectorcraft_geom::Point;
 
 use crate::{VectorcraftApp, canvas, menus};
 
 fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
@@ -216,7 +215,7 @@ fn shift_f10_with_nothing_selected_opens_the_menu_at_the_view_centre() {
 /// the menu's Paste would put artboards on it.
 #[test]
 fn shift_f10_with_the_artboard_tool_keeps_the_selected_artboard() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100, "artboards": 3})).unwrap();
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);

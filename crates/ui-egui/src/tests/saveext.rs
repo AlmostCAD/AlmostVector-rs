@@ -287,9 +287,7 @@ fn a_typed_extension_of_a_format_the_save_does_not_write_is_replaced() {
 /// file in the picked format.
 #[test]
 fn a_replaced_extension_asks_before_replacing_a_file_there() {
-    for (typed, ext, there, format) in
-        [("/art/card.png", None, "/art/card.avec", None), ("/art/poster", Some("ai"), "/art/poster.ai", Some("ai"))]
-    {
+    for (typed, ext, there, format) in [("/art/card.png", None, "/art/card.avec", None), ("/art/poster", Some("ai"), "/art/poster.ai", Some("ai"))] {
         let (mut app, picker, w) = saving_app();
         app.services.exists = Some(Arc::new(move |p: &str| p == there));
         save_with(&mut app, &picker, "file.save", json!({}), (typed, ext));

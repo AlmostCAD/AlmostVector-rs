@@ -138,7 +138,7 @@ fn cut_subpath(sp: &SubPath, step: f64, remove: &dyn Fn(Point) -> bool, extra: &
                     Some(a) => a.h_out = h1,
                     None => anchors.push(Anchor { h_out: h1, ..Anchor::corner(c.p0) }),
                 }
-                anchors.push(Anchor { p: c.p3, h_in: h2, h_out: c.p3, kind: AnchorKind::Corner });
+                anchors.push(Anchor { p: c.p3, h_in: h2, h_out: c.p3, kind: AnchorKind::Corner, arc: 0.0 });
             }
             for a in &mut anchors {
                 *a = Anchor::with_handles(a.p, a.h_in, a.h_out);

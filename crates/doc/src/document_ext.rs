@@ -190,9 +190,17 @@ impl Document {
             }
         };
         let round_path = |path: &mut vectorcraft_geom::PathData| {
-            for a in path.subpaths.iter_mut().flat_map(|s| s.anchors.iter_mut()) {
-                for p in [&mut a.p, &mut a.h_in, &mut a.h_out] {
-                    *p = Point::new(round(p.x), round(p.y));
+            for sp in &mut path.subpaths {
+                // An arc keeps its bulge: its handles are drawn again from its rounded ends, so the
+                // saved file still has the arc (docs/arcs.md).
+                let arcs: Vec<(usize, f64)> = (0..sp.segment_count()).filter_map(|i| Some((i, sp.arc_at(i)?))).collect();
+                for a in sp.anchors.iter_mut() {
+                    for p in [&mut a.p, &mut a.h_in, &mut a.h_out] {
+                        *p = Point::new(round(p.x), round(p.y));
+                    }
+                }
+                for (i, b) in arcs {
+                    sp.set_arc(i, b);
                 }
             }
         };

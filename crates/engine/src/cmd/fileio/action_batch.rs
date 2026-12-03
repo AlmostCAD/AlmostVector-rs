@@ -1687,10 +1687,7 @@ mod tests {
             .unwrap();
         assert_eq!(r["failed"], 0, "{r}");
         assert_eq!(std::fs::read(existing).unwrap(), b"keep");
-        assert_eq!(
-            file_names(&dest),
-            ["Alpha-2-Artboard-1.avec", "Alpha-2-Artboard-2.avec", "Alpha-2.avec", "Alpha-Artboard-1.avec",]
-        );
+        assert_eq!(file_names(&dest), ["Alpha-2-Artboard-1.avec", "Alpha-2-Artboard-2.avec", "Alpha-2.avec", "Alpha-Artboard-1.avec",]);
     }
 
     #[test]
@@ -2006,11 +2003,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(r["failed"], 0, "{r}");
-        assert_eq!(
-            file_names(&dest),
-            ["Untitled_a-b.avec", "Untitled_c-d-e-.avec", "Untitled_f-g-h.avec", "Untitled_i-j.avec"],
-            "{r}"
-        );
+        assert_eq!(file_names(&dest), ["Untitled_a-b.avec", "Untitled_c-d-e-.avec", "Untitled_f-g-h.avec", "Untitled_i-j.avec"], "{r}");
     }
 
     #[test]

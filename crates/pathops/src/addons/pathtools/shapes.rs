@@ -308,7 +308,7 @@ impl ParametricShape {
 /// An ellipse of radii `rx`, `ry` about the origin: four smooth anchors from the top, clockwise.
 fn ellipse(rx: f64, ry: f64) -> SubPath {
     let (kx, ky) = (rx * KAPPA, ry * KAPPA);
-    let s = |p: Point, out: Vec2| Anchor { p, h_in: p - out, h_out: p + out, kind: AnchorKind::Smooth };
+    let s = |p: Point, out: Vec2| Anchor { p, h_in: p - out, h_out: p + out, kind: AnchorKind::Smooth, arc: 0.0 };
     SubPath::new(
         vec![
             s(Point::new(0.0, -ry), Vec2::new(kx, 0.0)),
@@ -328,7 +328,7 @@ fn heart(depth: f64, round: f64, at: &dyn Fn(f64, f64) -> Point) -> SubPath {
     let mirror = |x: f64, y: f64| [at(x, y), at(-x, y)];
     let [notch_out, notch_in] = mirror(0.1, ny - 0.3 * (1.0 + ny));
     let [tip_in, tip_out] = mirror(0.2 + 0.4 * round, 0.7 + 0.3 * round);
-    let a = |p, h_in, h_out, kind| Anchor { p, h_in, h_out, kind };
+    let a = |p, h_in, h_out, kind| Anchor { p, h_in, h_out, kind, arc: 0.0 };
     let smooth = AnchorKind::Smooth;
     SubPath::new(
         vec![

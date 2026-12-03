@@ -2798,7 +2798,7 @@ fn live_paint_flood_crosses_unstroked_curves_in_built_groups() {
         shapes::line(pt(113.0, 0.0), pt(113.0, 80.0)),
         shapes::line(pt(113.0, 200.0), pt(113.0, 120.0)),
     ];
-    let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Smooth };
+    let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Smooth, arc: 0.0 };
     let (start, end) = (pt(102.7, 20.0), pt(109.0, 100.0 + (2500.0f64 - 81.0).sqrt() - 2.0));
     let curve = PathData::single(SubPath::new(
         vec![a(start, start, start + kurbo::Vec2::new(40.0, 40.0)), a(end, end + kurbo::Vec2::new(-30.0, -40.0), end)],
@@ -2818,7 +2818,7 @@ fn live_paint_flood_crosses_unstroked_curves_in_built_groups() {
 
 /// A closed outline: `curve`, then straight lines through `rest` and back to the curve's start.
 fn curve_then_lines(curve: kurbo::CubicBez, rest: &[Point]) -> PathData {
-    let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Corner };
+    let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Corner, arc: 0.0 };
     let mut anchors = vec![a(curve.p0, curve.p0, curve.p1), a(curve.p3, curve.p2, curve.p3)];
     anchors.extend(rest.iter().map(|&p| a(p, p, p)));
     PathData::single(SubPath::new(anchors, true))
@@ -2867,7 +2867,8 @@ fn live_paint_flood_crosses_curved_edges_that_outlines_lie_slightly_off() {
     use kurbo::ParamCurve;
     let c = kurbo::CubicBez::new(Point::new(0.0, 0.0), Point::new(30.0, 40.0), Point::new(70.0, 40.0), Point::new(100.0, 0.0));
     let edge = |s: kurbo::CubicBez| {
-        let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Corner };
+        let a =
+            |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Corner, arc: 0.0 };
         PathData::single(SubPath::new(vec![a(s.p0, s.p0, s.p1), a(s.p3, s.p2, s.p3)], false))
     };
     // T-junction: a stroked line ends on the curve at t = 0.4 and parts the faces below it (L and R);
@@ -2982,7 +2983,7 @@ fn live_paint_flood_crosses_an_unstroked_edge_beside_a_stroked_one() {
 #[test]
 fn live_paint_flood_crosses_an_edge_with_a_cusp_at_its_middle() {
     let c = kurbo::CubicBez::new(Point::new(0.0, 0.0), Point::new(100.0, 60.0), Point::new(0.0, 60.0), Point::new(100.0, 0.0));
-    let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Corner };
+    let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Corner, arc: 0.0 };
     let edge = PathData::single(SubPath::new(vec![a(c.p0, c.p0, c.p1), a(c.p3, c.p2, c.p3)], false));
     let (g, ids) = live_of(
         vec![
@@ -3815,7 +3816,7 @@ fn fill_area_clip_keeps_outline_pieces_on_the_mask_edge() {
     twice.subpaths.extend(back);
     assert!(clip(shapes::rectangle(unit), &twice, FillRule::EvenOdd).is_none());
     // A top side drawn as a cubic whose tangent vanishes at its middle shows as well.
-    let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Corner };
+    let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Corner, arc: 0.0 };
     let (o, x, xy, y) = (Point::new(0.0, 0.0), Point::new(100.0, 0.0), Point::new(100.0, 100.0), Point::new(0.0, 100.0));
     let cusp = SubPath::new(vec![a(o, o, x), a(x, o, x), a(xy, xy, xy), a(y, y, y)], true);
     let kept = clip(PathData::single(cusp), &shapes::rectangle(unit), FillRule::NonZero).expect("the sides on the mask's edge");

@@ -545,7 +545,13 @@ fn grow(sp: &mut SubPath, n: usize) {
 }
 
 fn lerp_anchor(x: &Anchor, y: &Anchor, t: f64) -> Anchor {
-    Anchor { p: x.p.lerp(y.p, t), h_in: x.h_in.lerp(y.h_in, t), h_out: x.h_out.lerp(y.h_out, t), kind: if t < 0.5 { x.kind } else { y.kind } }
+    Anchor {
+        p: x.p.lerp(y.p, t),
+        h_in: x.h_in.lerp(y.h_in, t),
+        h_out: x.h_out.lerp(y.h_out, t),
+        kind: if t < 0.5 { x.kind } else { y.kind },
+        arc: 0.0,
+    }
 }
 
 /// Start `sp` at anchor `i`: a closed subpath turns round to it, an open one clicked at its last

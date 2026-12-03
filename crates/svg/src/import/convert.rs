@@ -181,7 +181,7 @@ pub(super) fn drawn_ellipse(p: &usvg::tiny_skia_path::Path) -> Option<PathData> 
     let anchors = (0..4)
         .map(|i| {
             let (p, next, prev) = (axes[i], axes[(i + 1) % 4], axes[(i + 3) % 4]);
-            Anchor { p, h_in: p + (prev - c) * KAPPA, h_out: p + (next - c) * KAPPA, kind: AnchorKind::Smooth }
+            Anchor { p, h_in: p + (prev - c) * KAPPA, h_out: p + (next - c) * KAPPA, kind: AnchorKind::Smooth, arc: 0.0 }
         })
         .collect();
     Some(PathData::single(SubPath::new(anchors, true)))

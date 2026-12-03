@@ -181,6 +181,9 @@ pub struct ToolContext<'a> {
     /// The rulers' zero point with the view's active artboard (see
     /// [`Document::ruler_origin_for`]): where ruler ticks and measured positions count from.
     pub ruler_origin: Point,
+    /// How positions and moves read in the labels: from the zero point, Y up with CAD readouts
+    /// ([`vectorcraft_doc::Readout`]).
+    pub readout: vectorcraft_doc::Readout,
     /// Which open document `doc` is (its process-unique id) and its revision, which moves with
     /// every change of the document or the selection: what a tool keeps between pointer events
     /// for the document as it is (the snap targets of hovering) is keyed on it.
@@ -417,9 +420,10 @@ impl ToolContext<'_> {
         };
         Some(vectorcraft_geom::constrain_axes(self.constrain_angle).map_or(d, |axes| axes * d).to_vec2())
     }
-    /// A move label: `dX: …` over `dY: …`.
+    /// A move label: `dX: …` over `dY: …`, a move up the page a positive dY with CAD readouts.
     pub fn offset_label(&self, dx: f64, dy: f64) -> String {
-        format!("dX: {}\ndY: {}", self.len(dx), self.len(dy))
+        let d = self.readout.delta(Vec2::new(dx, dy));
+        format!("dX: {}\ndY: {}", self.len(d.x), self.len(d.y))
     }
     /// A segment label while drawing: distance, angle and offsets between two points.
     pub fn segment_measure_label(&self, a: Point, b: Point) -> String {

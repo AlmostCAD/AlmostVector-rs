@@ -141,7 +141,7 @@ pub(crate) fn fake_clipboard_services() -> Services {
 pub(super) fn app() -> (VectorcraftApp, Arc<Mutex<Board>>) {
     let (fake, board) = fake();
     let services = Services { clipboard: Some(Box::new(fake)), ..Default::default() };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), services);
     run(&mut app, "file.new", json!({"width": 400, "height": 300}));
     let v = app.view_mut().unwrap();
     (v.center, v.fitted) = (Point::new(250.0, 180.0), true);

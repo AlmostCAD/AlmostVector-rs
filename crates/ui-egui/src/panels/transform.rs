@@ -323,6 +323,13 @@ fn box_state(app: &VectorcraftApp, bx: &OrientedBox) -> BoxState {
 /// The transform fields over `state` (none: every field blank and disabled) measured in the document's general unit.
 fn fields<'a>(app: &VectorcraftApp, state: Option<BoxState>, start: Rect, groups: TransformGroups, bar: bool) -> TransformFields<'a> {
     let rulers = general_rulers(app);
+    // With CAD readouts Y counts up from the zero point, and the shared fields count it down: they are handed the box
+    // moved straight up or down so that its reference point lies as far below the zero point as it really is above it.
+    // The move keeps the box's shape and its reference point on it; [`placed`] takes a field's new point back.
+    let frame = app.readout();
+    let shift = |s: &BoxState| if frame.y_up { Vec2::new(0.0, 2.0 * (frame.origin.y - s.pivot.y)) } else { Vec2::ZERO };
+    let by = state.as_ref().map_or(Vec2::ZERO, shift);
+    let (state, start) = (state.map(|s| s.moved(by)), start + by);
     let size = SizeUnit::length(rulers.x, rulers.y);
     let has = state.is_some();
     let row = state.map_or_else(Bind::kept, |s| Bind::given(TransformRow::new(s, 0.0)));
@@ -333,6 +340,13 @@ fn fields<'a>(app: &VectorcraftApp, state: Option<BoxState>, start: Rect, groups
         .groups(groups)
         .enabled(has);
     if bar { fields.bar() } else { fields.arrangement(FieldArrangement::PositionFirst) }
+}
+
+/// The page point of a reference point the fields report: with CAD readouts the fields were handed the box mirrored
+/// about the zero point's level ([`fields`]), and the same mirror takes the point back.
+fn placed(app: &VectorcraftApp, p: Point) -> Point {
+    let frame = app.readout();
+    if frame.y_up { Point::new(p.x, 2.0 * frame.origin.y - p.y) } else { p }
 }
 
 /// The width and height of the box a row reports, along its own sides.
@@ -377,7 +391,7 @@ fn set_object_bounds(app: &mut VectorcraftApp, source: TransformSource, row: &Tr
     let Some(bx) = app.selection_box() else { return };
     let reference = panel_reference(app, &bx);
     let (w, h) = sides(row);
-    let p = row.state.pivot;
+    let p = placed(app, row.state.pivot);
     let (key, value, sized) = match source {
         TransformSource::Reference => return pick_reference(app, row),
         // `object.setBounds`'s x and y put the reference (the registration point) at the typed place.
@@ -490,7 +504,7 @@ fn artboard_form(app: &mut VectorcraftApp, ui: &mut Ui, index: usize, r: Rect, b
     let out = fields(app, Some(state), r, panel_groups(), bar).show(ui);
     apply_fields(app, &out, EditPath::Preview, |app, source, row, intent, live| {
         let (w, h) = sides(row);
-        let p = row.state.pivot;
+        let p = placed(app, row.state.pivot);
         let xywh = match source {
             TransformSource::Reference => return pick_reference(app, row),
             TransformSource::Field(TransformField::X) => [Some(p.x), None, None, None],
@@ -533,18 +547,21 @@ pub(crate) fn selected_guides(app: &VectorcraftApp) -> Option<(Option<f64>, Opti
 /// section for them: X moves the vertical ones and Y the horizontal ones, together.
 pub(crate) fn guide_fields(app: &mut VectorcraftApp, ui: &mut Ui, (x, y): (Option<f64>, Option<f64>)) {
     let lengths = general_lengths(app);
-    let origin = app.ruler_origin();
-    for (label, pos, zero, by, vertical) in [("X", x, origin.x, "dx", true), ("Y", y, origin.y, "dy", false)] {
+    let frame = app.readout();
+    // A position as it reads (from the zero point, Y up with CAD readouts) and back.
+    let shown = |vertical: bool, p: f64| if vertical { frame.shown_x(p) } else { frame.shown_y(p) };
+    let placed = |vertical: bool, v: f64| if vertical { v + frame.origin.x } else { frame.placed_y(v) };
+    for (label, pos, by, vertical) in [("X", x, "dx", true), ("Y", y, "dy", false)] {
         let edit = Field::new(tl!(label))
             .enabled(pos.is_some())
-            .show(ui, |ui, _| NumberField::length(tl!(label), Bind::given(pos.map(|p| p - zero)), lengths).show(ui).edit)
+            .show(ui, |ui, _| NumberField::length(tl!(label), Bind::given(pos.map(|p| shown(vertical, p))), lengths).show(ui).edit)
             .inner;
         let Some(edit) = edit else { continue };
         apply_edits(app, &edit, EditPath::Scope, |app, v, _| {
             // The guide's place now: every step of a gesture moves it from where the document has it.
             let now = selected_guides(app).and_then(|(x, y)| if vertical { x } else { y });
             if let (Some(v), Some(now)) = (*v, now)
-                && let Err(e) = app.run("guide.move", json!({ by: v + zero - now }))
+                && let Err(e) = app.run("guide.move", json!({ by: placed(vertical, v) - now }))
             {
                 app.status(e);
             }

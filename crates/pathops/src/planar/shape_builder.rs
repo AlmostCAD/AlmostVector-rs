@@ -72,7 +72,16 @@ pub fn shape_builder_with_gap(shapes: &[Shape], edges: bool, gap: f64) -> Builde
 }
 
 /// [`shape_builder_with_gap`] refitting its results to `precision` (Pathfinder Options › Precision).
+/// The regions' cubics that lie on a circle are made true arcs again ([`crate::with_arcs`]).
 pub(crate) fn builder(shapes: &[Shape], edges: bool, gap: f64, precision: f64) -> BuilderArrangement {
+    let mut out = builder_cubics(shapes, edges, gap, precision);
+    for r in &mut out.regions {
+        crate::with_arcs(&mut r.path);
+    }
+    out
+}
+
+fn builder_cubics(shapes: &[Shape], edges: bool, gap: f64, precision: f64) -> BuilderArrangement {
     let has_open = has_open_path(shapes);
     let segments: usize = shapes.iter().flat_map(|s| &s.path.subpaths).map(|sp| sp.segment_count()).sum();
     let planar = (segments <= SHAPE_BUILDER_MAX_SEGMENTS)

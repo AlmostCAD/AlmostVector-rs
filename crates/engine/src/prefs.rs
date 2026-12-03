@@ -169,10 +169,16 @@ pub struct Prefs {
     /// paragraph start a list (on by default). Off, they stay as typed text.
     pub typed_lists: bool,
     // Units
+    /// Units › General: the units new documents start in, inches unless the person picks
+    /// another (the shop reads parts in inches; points stay a choice).
     pub units_general: String,
     pub units_stroke: String,
     pub units_type: String,
     pub units_asian_type: String,
+    /// Units › Origin at Bottom Left, Y Up: positions read from the artboard's bottom-left corner
+    /// with Y counting up, as on a shop drawing (on by default); off, from the ruler origin with Y
+    /// down ([`vectorcraft_doc::Readout`]).
+    pub cad_coordinates: bool,
     /// Numbers Without Units Are Points: a number typed with no unit into a length field in picas
     /// is read in points (on by default; the reference app dims it unless a unit is Picas).
     pub numbers_without_units_are_points: bool,
@@ -551,10 +557,11 @@ impl Default for Prefs {
             highlight_substituted_fonts: true,
             placeholder_text: true,
             typed_lists: true,
-            units_general: s("points"),
+            units_general: s("inches"),
             units_stroke: s("points"),
             units_type: s("points"),
             units_asian_type: s("points"),
+            cad_coordinates: true,
             numbers_without_units_are_points: true,
             identify_objects_by: s("objectName"),
             guide_color: s("#4affff"),

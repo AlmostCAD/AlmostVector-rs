@@ -409,7 +409,7 @@ impl NineSliceMap {
             let n = sp.anchors.len();
             let Some(first) = sp.anchors.first() else { continue };
             let a0 = self.cell_at(first.p);
-            let mut res = vec![Anchor { p: a0 * first.p, h_in: a0 * first.h_in, h_out: a0 * first.h_out, kind: first.kind }];
+            let mut res = vec![Anchor { p: a0 * first.p, h_in: a0 * first.h_in, h_out: a0 * first.h_out, kind: first.kind, arc: 0.0 }];
             for i in 0..sp.segment_count() {
                 let line = sp.segment_is_line(i);
                 let pieces = split(sp.segment(i), &xs, &ys);
@@ -423,7 +423,7 @@ impl NineSliceMap {
                     }
                     let h_in = if line { p3 } else { p2 };
                     if j + 1 < count {
-                        res.push(Anchor { p: p3, h_in, h_out: p3, kind: Default::default() });
+                        res.push(Anchor { p: p3, h_in, h_out: p3, kind: Default::default(), arc: 0.0 });
                     } else {
                         end_in = Some(h_in);
                     }
@@ -435,7 +435,7 @@ impl NineSliceMap {
                 if end == 0 {
                     res[0].h_in = h_in;
                 } else {
-                    res.push(Anchor { p: ab * b.p, h_in, h_out: ab * b.h_out, kind: b.kind });
+                    res.push(Anchor { p: ab * b.p, h_in, h_out: ab * b.h_out, kind: b.kind, arc: 0.0 });
                 }
             }
             subs.push(SubPath::new(res, sp.closed));

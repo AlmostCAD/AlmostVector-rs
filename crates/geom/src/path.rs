@@ -39,6 +39,10 @@ pub struct Anchor {
     pub h_out: Point,
     #[serde(default)]
     pub kind: AnchorKind,
+    /// The bulge (`tan(sweep / 4)`, counter-clockwise on the page positive) of the segment that
+    /// leaves this anchor when that segment is a true arc; 0 when it is not. Checked against the
+    /// handles before it is used ([`SubPath::arc_at`], docs/arcs.md).
+    pub arc: f64,
 }
 
 /// Wire form of [`Anchor`]: points as `[x, y]` (format v2; `{"x", "y"}` maps from v1 files are
@@ -52,6 +56,13 @@ struct AnchorRepr {
     h_out: Option<WirePoint>,
     #[serde(default, skip_serializing_if = "is_corner")]
     kind: AnchorKind,
+    /// The out segment's bulge, written only for an arc (files without it read as cubics).
+    #[serde(default, skip_serializing_if = "is_no_arc")]
+    arc: f64,
+}
+
+fn is_no_arc(b: &f64) -> bool {
+    *b == 0.0
 }
 
 fn is_corner(k: &AnchorKind) -> bool {
@@ -61,14 +72,16 @@ fn is_corner(k: &AnchorKind) -> bool {
 impl From<AnchorRepr> for Anchor {
     fn from(r: AnchorRepr) -> Self {
         let p = r.p.0;
-        Self { p, h_in: r.h_in.map_or(p, |h| h.0), h_out: r.h_out.map_or(p, |h| h.0), kind: r.kind }
+        // A bulge that is not a number is no arc.
+        let arc = if r.arc.is_finite() { r.arc } else { 0.0 };
+        Self { p, h_in: r.h_in.map_or(p, |h| h.0), h_out: r.h_out.map_or(p, |h| h.0), kind: r.kind, arc }
     }
 }
 
 impl From<Anchor> for AnchorRepr {
     fn from(a: Anchor) -> Self {
         let handle = |h: Point| (h != a.p).then_some(WirePoint(h));
-        Self { p: WirePoint(a.p), h_in: handle(a.h_in), h_out: handle(a.h_out), kind: a.kind }
+        Self { p: WirePoint(a.p), h_in: handle(a.h_in), h_out: handle(a.h_out), kind: a.kind, arc: a.arc }
     }
 }
 
@@ -118,16 +131,16 @@ impl<'de> Deserialize<'de> for WirePoint {
 impl Anchor {
     /// A corner anchor without handles.
     pub fn corner(p: Point) -> Self {
-        Self { p, h_in: p, h_out: p, kind: AnchorKind::Corner }
+        Self { p, h_in: p, h_out: p, kind: AnchorKind::Corner, arc: 0.0 }
     }
     /// A smooth anchor with a symmetric out handle `out` (the in handle is mirrored).
     pub fn smooth(p: Point, out: Point) -> Self {
-        Self { p, h_in: p - (out - p), h_out: out, kind: AnchorKind::Smooth }
+        Self { p, h_in: p - (out - p), h_out: out, kind: AnchorKind::Smooth, arc: 0.0 }
     }
     pub fn with_handles(p: Point, h_in: Point, h_out: Point) -> Self {
         let kind =
             if is_collinear(p, h_in, h_out) && h_in.distance(p) > EPS && h_out.distance(p) > EPS { AnchorKind::Smooth } else { AnchorKind::Corner };
-        Self { p, h_in, h_out, kind }
+        Self { p, h_in, h_out, kind, arc: 0.0 }
     }
     pub fn has_in(&self) -> bool {
         self.h_in.distance(self.p) > EPS
@@ -135,8 +148,10 @@ impl Anchor {
     pub fn has_out(&self) -> bool {
         self.h_out.distance(self.p) > EPS
     }
+    /// The anchor moved by `a`; its out segment stays an arc under a similarity
+    /// ([`crate::bulge`]).
     pub fn transform(&self, a: Affine) -> Self {
-        Self { p: a * self.p, h_in: a * self.h_in, h_out: a * self.h_out, kind: self.kind }
+        Self { p: a * self.p, h_in: a * self.h_in, h_out: a * self.h_out, kind: self.kind, arc: crate::bulge::transformed_bulge(self.arc, a) }
     }
     pub fn translate(&mut self, d: kurbo::Vec2) {
         self.p += d;
@@ -208,9 +223,10 @@ impl Anchor {
         }
         self.kind = AnchorKind::Smooth;
     }
-    /// Swap handles (used when reversing path direction).
+    /// Swap handles (used when reversing path direction). The bulge, which belongs to the out
+    /// segment, is left for [`SubPath::reverse`] to move.
     pub fn reversed(&self) -> Self {
-        Self { p: self.p, h_in: self.h_out, h_out: self.h_in, kind: self.kind }
+        Self { p: self.p, h_in: self.h_out, h_out: self.h_in, kind: self.kind, arc: 0.0 }
     }
     /// Make the anchor smooth between the points `prev` and `next` (its own point for a missing
     /// one): handles in line with them, each a third of the way to that side's point. A smooth
@@ -384,10 +400,13 @@ impl SubPath {
             out.close_path();
         }
     }
+    /// Run the other way: the anchors in the other order with their handles swapped, and each
+    /// arc's bulge on the anchor it now leaves, turning the other way.
     pub fn reverse(&mut self) {
+        let bulges = self.reversed_bulges();
         self.anchors.reverse();
-        for a in &mut self.anchors {
-            *a = a.reversed();
+        for (a, b) in self.anchors.iter_mut().zip(bulges) {
+            *a = Anchor { arc: b, ..a.reversed() };
         }
     }
     /// Signed area, closing an open subpath with a line: positive when it runs clockwise on
@@ -499,9 +518,15 @@ impl SubPath {
     }
 
     /// Split segment `seg` at parameter `t`, inserting a new anchor. Returns the new anchor index.
+    /// An arc splits into two arcs on its circle, the new anchor on it.
     pub fn insert_anchor(&mut self, seg: usize, t: f64) -> usize {
         let n = self.anchors.len();
         let c = self.segment(seg);
+        if let Some(b) = self.arc_at(seg)
+            && let Some(i) = self.split_arc(seg, b, c.eval(t))
+        {
+            return i;
+        }
         let line = self.segment_is_line(seg);
         let (l, r) = (c.subsegment(0.0..t), c.subsegment(t..1.0));
         let i0 = seg % n;
@@ -511,7 +536,7 @@ impl SubPath {
         } else {
             self.anchors[i0].h_out = l.p1;
             self.anchors[i1].h_in = r.p2;
-            Anchor { p: l.p3, h_in: l.p2, h_out: r.p1, kind: AnchorKind::Smooth }
+            Anchor { p: l.p3, h_in: l.p2, h_out: r.p1, kind: AnchorKind::Smooth, arc: 0.0 }
         };
         self.anchors.insert(seg + 1, mid);
         seg + 1
@@ -865,7 +890,7 @@ fn push_curve(cur: &mut Option<SubPath>, last: Point, c1: Point, c2: Point, p: P
     if let Some(a) = sp.anchors.last_mut() {
         a.h_out = c1;
     }
-    sp.anchors.push(Anchor { p, h_in: c2, h_out: p, kind: AnchorKind::Corner });
+    sp.anchors.push(Anchor { p, h_in: c2, h_out: p, kind: AnchorKind::Corner, arc: 0.0 });
 }
 
 #[cfg(test)]
@@ -892,8 +917,13 @@ mod tests {
         let pt = move || (coord(), coord()).prop_map(|(x, y)| Point::new(x, y));
         // Handles retracted (equal to the anchor) a third of the time: lines and curves mix.
         let handle = move || prop_oneof![Just(None), pt().prop_map(Some)];
-        let anchor =
-            (pt(), handle(), handle()).prop_map(|(p, i, o)| Anchor { p, h_in: i.unwrap_or(p), h_out: o.unwrap_or(p), kind: AnchorKind::Corner });
+        let anchor = (pt(), handle(), handle()).prop_map(|(p, i, o)| Anchor {
+            p,
+            h_in: i.unwrap_or(p),
+            h_out: o.unwrap_or(p),
+            kind: AnchorKind::Corner,
+            arc: 0.0,
+        });
         let sub = (proptest::collection::vec(anchor, 0..6), any::<bool>()).prop_map(|(a, c)| SubPath::new(a, c));
         let path = proptest::collection::vec(sub, 0..4).prop_map(PathData::new);
         proptest!(ProptestConfig::with_cases(2000), |(pd in path)| {
@@ -922,7 +952,7 @@ mod tests {
     fn anchors_serialize_compactly_and_read_v1_maps() {
         let corner = Anchor::corner(Point::new(1.0, 2.0));
         assert_eq!(serde_json::to_string(&corner).unwrap(), r#"{"p":[1.0,2.0]}"#);
-        let smooth = Anchor { p: Point::new(1.0, 2.0), h_in: Point::new(0.0, 2.0), h_out: Point::new(2.0, 2.0), kind: AnchorKind::Smooth };
+        let smooth = Anchor { p: Point::new(1.0, 2.0), h_in: Point::new(0.0, 2.0), h_out: Point::new(2.0, 2.0), kind: AnchorKind::Smooth, arc: 0.0 };
         let back: Anchor = serde_json::from_str(&serde_json::to_string(&smooth).unwrap()).unwrap();
         assert_eq!(back, smooth);
         let v1 = r#"{"p":{"x":1.0,"y":2.0},"in":{"x":0.0,"y":2.0},"out":{"x":2.0,"y":2.0},"kind":"Smooth"}"#;
@@ -1214,14 +1244,14 @@ mod tests {
     #[test]
     fn link_handle_makes_a_corner_smooth_keeping_the_other_length() {
         let p = Point::new(10.0, 10.0);
-        let mut a = Anchor { p, h_in: Point::new(10.0, 0.0), h_out: Point::new(13.0, 10.0), kind: AnchorKind::Corner };
+        let mut a = Anchor { p, h_in: Point::new(10.0, 0.0), h_out: Point::new(13.0, 10.0), kind: AnchorKind::Corner, arc: 0.0 };
         a.link_handle(true, Point::new(14.0, 13.0), false);
         assert_eq!(a.kind, AnchorKind::Smooth);
         assert_eq!(a.h_out, Point::new(14.0, 13.0));
         // The in handle keeps its length of 10, opposite the out handle's direction (4, 3) / 5.
         assert!(a.h_in.distance(Point::new(2.0, 4.0)) < 1e-9, "{:?}", a.h_in);
 
-        let retracted = Anchor { p, h_in: p, h_out: Point::new(13.0, 10.0), kind: AnchorKind::Corner };
+        let retracted = Anchor { p, h_in: p, h_out: Point::new(13.0, 10.0), kind: AnchorKind::Corner, arc: 0.0 };
         let mut pulled = retracted;
         pulled.link_handle(true, Point::new(13.0, 14.0), true);
         assert_eq!((pulled.kind, pulled.h_in), (AnchorKind::Smooth, Point::new(7.0, 6.0)));
@@ -1229,22 +1259,22 @@ mod tests {
         kept.link_handle(true, Point::new(13.0, 14.0), false);
         assert_eq!((kept.kind, kept.h_in), (AnchorKind::Smooth, p));
 
-        let mut on_anchor = Anchor { p, h_in: Point::new(10.0, 0.0), h_out: Point::new(13.0, 10.0), kind: AnchorKind::Corner };
+        let mut on_anchor = Anchor { p, h_in: Point::new(10.0, 0.0), h_out: Point::new(13.0, 10.0), kind: AnchorKind::Corner, arc: 0.0 };
         on_anchor.link_handle(false, p, true);
-        assert_eq!(on_anchor, Anchor { p, h_in: p, h_out: Point::new(13.0, 10.0), kind: AnchorKind::Corner });
+        assert_eq!(on_anchor, Anchor { p, h_in: p, h_out: Point::new(13.0, 10.0), kind: AnchorKind::Corner, arc: 0.0 });
 
         // A handle so far away that its distance overflows leaves the other handle finite.
         let far = Point::new(1.7e308, 1.7e308);
         let mut overflow = retracted;
         overflow.link_handle(true, far, true);
-        assert_eq!(overflow, Anchor { p, h_in: p, h_out: far, kind: AnchorKind::Corner });
+        assert_eq!(overflow, Anchor { p, h_in: p, h_out: far, kind: AnchorKind::Corner, arc: 0.0 });
         // A very long other handle turned by a very short one stays finite, at its own length.
-        let mut long = Anchor { p: Point::ZERO, h_in: Point::new(1e308, 0.0), h_out: Point::ZERO, kind: AnchorKind::Corner };
+        let mut long = Anchor { p: Point::ZERO, h_in: Point::new(1e308, 0.0), h_out: Point::ZERO, kind: AnchorKind::Corner, arc: 0.0 };
         long.link_handle(true, Point::new(0.0, 1e-8), false);
         assert_eq!((long.kind, long.h_in), (AnchorKind::Smooth, Point::new(0.0, -1e308)));
         // One whose turned end would leave the finite range is left where it is.
         let edge = Point::new(-1.5e308, 0.0);
-        let mut beyond = Anchor { p: edge, h_in: Point::new(1.5e308, 0.0), h_out: edge, kind: AnchorKind::Corner };
+        let mut beyond = Anchor { p: edge, h_in: Point::new(1.5e308, 0.0), h_out: edge, kind: AnchorKind::Corner, arc: 0.0 };
         beyond.link_handle(true, Point::new(-1.5e308 + 1e300, 0.0), false);
         assert_eq!((beyond.kind, beyond.h_in), (AnchorKind::Corner, Point::new(1.5e308, 0.0)));
     }
@@ -1253,11 +1283,11 @@ mod tests {
     /// leaves it where it is when its turned end would not be a finite point.
     #[test]
     fn set_handle_on_a_smooth_anchor_keeps_long_handles_finite() {
-        let mut long = Anchor { p: Point::ZERO, h_in: Point::new(-1e308, 0.0), h_out: Point::new(1.0, 0.0), kind: AnchorKind::Smooth };
+        let mut long = Anchor { p: Point::ZERO, h_in: Point::new(-1e308, 0.0), h_out: Point::new(1.0, 0.0), kind: AnchorKind::Smooth, arc: 0.0 };
         long.set_handle(true, Point::new(0.0, 1e-8), false);
         assert_eq!(long.h_in, Point::new(0.0, -1e308));
         let edge = Point::new(-1.5e308, 0.0);
-        let mut beyond = Anchor { p: edge, h_in: Point::new(-1.6e308, 0.0), h_out: Point::new(1.5e308, 0.0), kind: AnchorKind::Smooth };
+        let mut beyond = Anchor { p: edge, h_in: Point::new(-1.6e308, 0.0), h_out: Point::new(1.5e308, 0.0), kind: AnchorKind::Smooth, arc: 0.0 };
         beyond.set_handle(false, Point::new(-1.5e308 + 1e300, 0.0), false);
         assert_eq!(beyond.h_out, Point::new(1.5e308, 0.0));
     }

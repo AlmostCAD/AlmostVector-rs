@@ -111,12 +111,12 @@ pub fn slice(sp: &SubPath, (from, to): Span) -> SubPath {
         let (h1, h2) = if sp.segment_is_line(seg) { (c.p0, c.p3) } else { (c.p1, c.p2) };
         match anchors.last_mut() {
             Some(a) => a.h_out = h1,
-            None => anchors.push(Anchor { p: c.p0, h_in: c.p0, h_out: h1, kind: AnchorKind::Corner }),
+            None => anchors.push(Anchor { p: c.p0, h_in: c.p0, h_out: h1, kind: AnchorKind::Corner, arc: 0.0 }),
         }
         // An anchor the stretch runs through keeps its kind.
         let through = t1 >= 1.0 && (i as f64) < to;
         let kind = if through { sp.anchors.get((seg + 1) % sp.anchors.len()).map_or(AnchorKind::Corner, |a| a.kind) } else { AnchorKind::Corner };
-        anchors.push(Anchor { p: c.p3, h_in: h2, h_out: c.p3, kind });
+        anchors.push(Anchor { p: c.p3, h_in: h2, h_out: c.p3, kind, arc: 0.0 });
     }
     SubPath::new(anchors, false)
 }

@@ -68,6 +68,7 @@ pub mod puppet;
 pub mod range;
 pub mod rastersettings;
 mod reach;
+pub mod readout;
 pub mod recolor;
 pub mod resample;
 pub mod selection;
@@ -174,6 +175,7 @@ pub use guides::{GridPrefs, Guide, RulerMode};
 #[cfg(test)]
 use limits::MAX_NEXT_ID;
 pub use limits::{DocError, FORMAT_VERSION, MAX_COORD};
+pub use readout::Readout;
 pub use records::{ImageBlob, MaskEdit, NewArtIds, SavedSelection, SavedView, SvgFilter, Symbol, SymbolEdit};
 pub use stored_art::{StoredPlace, StoredRoot};
 pub use units::{ColorMode, Unit, arithmetic_signs, decimal_point, finite_in_every_unit, parse_number};

@@ -890,7 +890,7 @@ pub(crate) fn anchor_from_json(v: &Value, cmd: &str) -> Result<Anchor> {
 fn path_create(s: &mut Session, p: &Value) -> Result<Value> {
     // Checked with `d` too, where the path data alone decides whether the path is closed.
     let closed = switch_or(p, "closed", false, "path.create")?;
-    let path = if let Some(d) = str_param(p, "d") {
+    let mut path = if let Some(d) = str_param(p, "d") {
         let bp = vectorcraft_geom::BezPath::from_svg(d).map_err(|e| bad("path.create", format!("bad path data: {e}")))?;
         PathData::from_bezpath(&bp)
     } else {
@@ -906,6 +906,9 @@ fn path_create(s: &mut Session, p: &Value) -> Result<Value> {
         }
         PathData::single(SubPath::new(anchors, closed))
     };
+    // Arcs in the path data (an `A` command) or anchors whose handles draw an arc exactly are the
+    // drawing's true arcs (docs/arcs.md); any other curve stays the cubic it is.
+    path.mark_arcs();
     let mut look = s.new_art_look(s.paint.fill.clone(), s.paint.stroke.clone(), s.paint.stroke_width);
     // Open paths drawn with a stroke of None would be invisible: mimic Illustrator and keep what the user set.
     let ap = &mut look.appearance;

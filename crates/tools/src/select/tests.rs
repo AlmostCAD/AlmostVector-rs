@@ -434,8 +434,8 @@ fn a_move_held_by_an_edge_slides_along_a_straight_path_with_handles() {
         let l = d.layers[0].id;
         let n = d.alloc_id();
         let anchors = vec![
-            Anchor { p: a, h_in: a, h_out: Point::new(out, 300.0), kind: AnchorKind::Corner },
-            Anchor { p: b, h_in: Point::new(into, 300.0), h_out: b, kind: AnchorKind::Corner },
+            Anchor { p: a, h_in: a, h_out: Point::new(out, 300.0), kind: AnchorKind::Corner, arc: 0.0 },
+            Anchor { p: b, h_in: Point::new(into, 300.0), h_out: b, kind: AnchorKind::Corner, arc: 0.0 },
         ];
         let path = PathData::single(SubPath::new(anchors, false));
         d.insert(Some(l), 1, vectorcraft_doc::Node::path(n, path, vectorcraft_doc::Appearance::default_art())).unwrap();

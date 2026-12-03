@@ -395,7 +395,7 @@ fn splice(sp: &SubPath, st: Stretch, chain: &[CubicBez]) -> Option<SubPath> {
     settle(b);
     let joints = chain.windows(2).filter_map(|w| match w {
         [x, y] => {
-            let mut a = Anchor { p: y.p0, h_in: x.p2, h_out: y.p1, kind: AnchorKind::Corner };
+            let mut a = Anchor { p: y.p0, h_in: x.p2, h_out: y.p1, kind: AnchorKind::Corner, arc: 0.0 };
             if in_line(&a) {
                 a.kind = AnchorKind::Smooth;
             }

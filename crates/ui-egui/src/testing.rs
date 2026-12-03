@@ -19,6 +19,17 @@ pub(crate) fn install(ctx: &egui::Context) {
     set_input(ctx, FrameInput::new(crate::app::root_env(&prefs, 1.0, print)));
 }
 
+/// A session whose positions read as the tests written before the shop's defaults measure them: in
+/// points, from the rulers' zero point with Y down (Preferences › Units › General Points, Origin at
+/// Bottom Left, Y Up off). The shop's defaults, inches and CAD readouts, have tests of their own
+/// (`panels::transform::tests::the_shop_defaults_read_inches_up_from_the_artboards_bottom_left_corner`).
+pub(crate) fn classic_session() -> vectorcraft_engine::Session {
+    let mut s = vectorcraft_engine::Session::new();
+    s.prefs.units_general = "points".into();
+    s.prefs.cad_coordinates = false;
+    s
+}
+
 /// `app` shown in a window of its own: its context is the one every frame of the test runs on, so its dialogs open on
 /// the window's host, focus and drags last from frame to frame, and the access tree is on for the tests that find a
 /// control by its role.

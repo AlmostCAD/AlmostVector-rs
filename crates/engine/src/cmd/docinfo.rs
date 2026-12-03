@@ -355,16 +355,18 @@ fn artboard_tool_selection(s: &Session) -> Option<(Vec<usize>, usize)> {
 
 /// The artboards `picked` as Document Info › Document lists them while the Artboard tool is the
 /// current tool: their `selectedArtboards` entries (in the document's units), and for each its
-/// rows: its name, width, height and the X and Y of its top-left corner from the ruler origin of
-/// artboard `active`.
-fn selected_artboard_rows(d: &Document, picked: &[usize], active: usize) -> (Vec<Value>, Vec<(String, String)>) {
+/// rows: its name, width, height and the X and Y of its top-left corner as positions read with
+/// artboard `active` active (from its ruler origin, or with CAD readouts, `y_up`, from its
+/// bottom-left corner with Y up).
+fn selected_artboard_rows(d: &Document, picked: &[usize], active: usize, y_up: bool) -> (Vec<Value>, Vec<(String, String)>) {
     let (u, per) = (d.units, d.units.points());
-    let origin = d.ruler_origin_for(active);
+    let frame = d.readout_for(active, y_up);
     let mut entries = vec![];
     let mut rows = vec![];
     for &i in picked {
         let Some(a) = d.artboards.get(i) else { continue };
-        let (w, h, x, y) = (a.rect.width(), a.rect.height(), a.rect.x0 - origin.x, a.rect.y0 - origin.y);
+        let corner = frame.shown(vectorcraft_geom::Point::new(a.rect.x0, a.rect.y0));
+        let (w, h, x, y) = (a.rect.width(), a.rect.height(), corner.x, corner.y);
         entries.push(json!({ "index": i, "name": a.name, "width": w / per, "height": h / per, "x": x / per, "y": y / per }));
         rows.extend([
             ("Artboard".to_string(), a.name.clone()),
@@ -998,7 +1000,8 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
     });
     // The document's name: its file's, else its title.
     out["document"]["name"] = json!(st.title());
-    let (selected_entries, selected_rows) = artboard_tool.map(|(picked, active)| selected_artboard_rows(d, &picked, active)).unwrap_or_default();
+    let (selected_entries, selected_rows) =
+        artboard_tool.map(|(picked, active)| selected_artboard_rows(d, &picked, active, s.prefs.cad_coordinates)).unwrap_or_default();
     out["document"]["selectedArtboards"] = json!(selected_entries);
     let sections = sections(
         d,
@@ -1088,7 +1091,7 @@ mod tests {
     #[test]
     fn info_counts_objects_fonts_and_selection_only() {
         let mut s = Session::new();
-        s.execute("file.new", &json!({"width": 200, "height": 100})).unwrap();
+        s.execute("file.new", &json!({"width": 200, "height": 100, "units": "Points"})).unwrap();
         let r = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"].clone();
         let gradient = json!({"kind": "linear", "stops": [{"offset": 0, "color": "#000"}, {"offset": 1, "color": "#fff"}]});
         s.execute("paint.setFill", &json!({"gradient": gradient})).unwrap();
@@ -1153,7 +1156,9 @@ mod tests {
     #[test]
     fn info_lists_the_artboards_the_artboard_tool_selected() {
         let mut s = Session::new();
-        s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
+        s.execute("file.new", &json!({"width": 100, "height": 100, "units": "Points"})).unwrap();
+        // Y down here; the CAD reading is checked below.
+        s.execute("prefs.set", &json!({"key": "cadCoordinates", "value": false})).unwrap();
         s.execute("artboard.new", &json!({"x": 150, "y": 40, "width": 60, "height": 80})).unwrap();
         s.execute("artboard.new", &json!({"x": 400, "y": 10, "width": 100, "height": 50})).unwrap();
         s.execute("artboard.setProps", &json!({"index": 2, "name": "Back"})).unwrap();
@@ -1186,6 +1191,13 @@ mod tests {
             ("Raster Effects", "72 ppi"),
         ];
         assert_eq!(rows[at..at + 11], expected.map(|(l, v)| (l.to_string(), v.to_string())), "{rows:?}");
+        // With CAD readouts Y counts up from the active artboard's bottom-left corner: its own top-left
+        // corner is its height above it.
+        s.execute("prefs.set", &json!({"key": "cadCoordinates", "value": true})).unwrap();
+        let up = s.execute("document.info", &json!({})).unwrap();
+        let ys: Vec<f64> = up["document"]["selectedArtboards"].as_array().unwrap().iter().map(|a| a["y"].as_f64().unwrap()).collect();
+        assert_eq!(ys, [20.0, 50.0]);
+        s.execute("prefs.set", &json!({"key": "cadCoordinates", "value": false})).unwrap();
         // The rows follow the document's units and its ruler origin.
         s.execute("document.setup", &json!({"units": "Millimeters"})).unwrap();
         s.execute("document.setRulerOrigin", &json!({"x": 390, "y": 0, "artboard": 2})).unwrap();

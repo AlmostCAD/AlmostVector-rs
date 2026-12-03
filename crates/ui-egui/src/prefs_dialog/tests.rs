@@ -257,7 +257,7 @@ fn reset_preferences_then_ok_leaves_the_documents_units() {
     reset_preferences(&mut a, PromptChoice::Proceed);
     assert!(is_open(&a), "Reset leaves Preferences open");
     assert!(same(&field(&a, "keyboardIncrement"), &Prefs::default().to_json()["keyboardIncrement"]), "the draft holds the defaults");
-    assert_eq!(field(&a, "unitsGeneral"), json!("points"));
+    assert_eq!(field(&a, "unitsGeneral"), json!("inches"), "the shop's default");
     confirm(&mut a).unwrap();
     assert_eq!(a.session.prefs.keyboard_increment, Prefs::default().keyboard_increment);
     assert_eq!(a.session.prefs.units_general, Prefs::default().units_general);
@@ -266,9 +266,9 @@ fn reset_preferences_then_ok_leaves_the_documents_units() {
     assert_eq!(st.history.undo.len(), undo, "no undo step");
 }
 
-/// After Reset Preferences, choosing a General unit still sets the document's units on OK, Points
-/// included once another unit was chosen in between. With no document open, Reset Preferences
-/// resets General to its default.
+/// After Reset Preferences, choosing a General unit still sets the document's units on OK, Inches
+/// (the default) included once another unit was chosen in between. With no document open, Reset
+/// Preferences resets General to its default.
 #[test]
 fn reset_preferences_keeps_an_edit_of_general_units() {
     let mut a = app();
@@ -276,19 +276,19 @@ fn reset_preferences_keeps_an_edit_of_general_units() {
     a.run("document.setUnits", json!({"units": "Millimeters"})).unwrap();
     open(&mut a, Some("General"));
     reset_preferences(&mut a, PromptChoice::Proceed);
-    set_field(&mut a, "unitsGeneral", json!("inches")).unwrap();
+    set_field(&mut a, "unitsGeneral", json!("points")).unwrap();
     confirm(&mut a).unwrap();
-    assert_eq!(a.session.active().unwrap().doc.units, vectorcraft_doc::Unit::Inches);
-    assert_eq!(a.session.prefs.units_general, "inches");
+    assert_eq!(a.session.active().unwrap().doc.units, vectorcraft_doc::Unit::Points);
+    assert_eq!(a.session.prefs.units_general, "points");
 
     a.run("document.setUnits", json!({"units": "Millimeters"})).unwrap();
     open(&mut a, Some("General"));
     reset_preferences(&mut a, PromptChoice::Proceed);
-    for u in ["inches", "points"] {
+    for u in ["points", "inches"] {
         set_field(&mut a, "unitsGeneral", json!(u)).unwrap();
     }
     confirm(&mut a).unwrap();
-    assert_eq!(a.session.active().unwrap().doc.units, vectorcraft_doc::Unit::Points);
+    assert_eq!(a.session.active().unwrap().doc.units, vectorcraft_doc::Unit::Inches);
 
     let mut b = app();
     b.run("prefs.set", json!({"key": "unitsGeneral", "value": "Millimeters"})).unwrap();

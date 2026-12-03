@@ -4,14 +4,13 @@ use craft::behavior::{Axis, GesturePhase};
 use craft::ui::canvas::GuideDrag;
 use craft::ui::runtime::env::Env;
 use serde_json::json;
-use vectorcraft_engine::Session;
 use vectorcraft_geom::Point;
 
 use super::{guide, scales, zero_begin, zero_cancel, zero_commit, zero_update};
 use crate::VectorcraftApp;
 
 fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.ui.view.rulers = true;
     app.ui.view.smart_guides = false;
@@ -45,7 +44,7 @@ fn undo_len(app: &VectorcraftApp) -> usize {
 /// General unit from the ruler origin.
 #[test]
 fn video_rulers_count_the_artboard_in_pixels_of_its_aspect_ratio() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.session.execute("file.new", &json!({"width": 720, "height": 480})).unwrap();
     app.session.execute("artboard.setProps", &json!({"index": 0, "videoRulerPixelAspectRatio": 0.9})).unwrap();
     app.session.execute("document.setRulerOrigin", &json!({"x": 10, "y": 20, "artboard": 0})).unwrap();

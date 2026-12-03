@@ -112,7 +112,17 @@ pub fn pathfinder(op: PathfinderOp, shapes: &[Shape]) -> Vec<Shape> {
 /// [`pathfinder`] at Pathfinder Options › Precision: results are refit to within `precision`
 /// (document units) and pieces thinner than it are dropped. A smaller value follows the inputs more
 /// closely. A value that isn't positive and finite is [`DEFAULT_PRECISION`].
+///
+/// The results' cubics that lie on a circle are made true arcs again ([`crate::with_arcs`]).
 pub fn pathfinder_with(op: PathfinderOp, shapes: &[Shape], precision: f64) -> Vec<Shape> {
+    let mut out = pathfinder_cubics(op, shapes, precision);
+    for s in &mut out {
+        crate::with_arcs(&mut s.path);
+    }
+    out
+}
+
+fn pathfinder_cubics(op: PathfinderOp, shapes: &[Shape], precision: f64) -> Vec<Shape> {
     let precision = if precision.is_finite() && precision > 0.0 { precision } else { DEFAULT_PRECISION };
     let n = shapes.len();
     if n == 0 {

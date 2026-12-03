@@ -2,14 +2,13 @@ use super::*;
 use crate::tests::panel_harness::Panel;
 use crate::tests::picks::dialogs;
 use craft::ui::dialog::{DialogHost, DialogId, StackDialog};
-use vectorcraft_engine::Session;
 use vectorcraft_engine::doc::{Composer, NodeId, NodeKind, ParaStyle};
 
 /// The rows Hyphenation gates.
 const HYPHENATION_COUNTS: [&str; 4] = ["words_longer_than", "after_first", "hyphen_limit", "hyphenation_zone"];
 
 fn app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorcraftApp::new(crate::testing::classic_session(), Default::default()));
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app
 }

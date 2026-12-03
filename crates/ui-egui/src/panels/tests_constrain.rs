@@ -12,7 +12,7 @@ use crate::tests::panel_harness::Panel;
 
 /// A selected 100 × 50 pt rectangle.
 fn rect_app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     run(&mut app, "file.new", json!({"width": 400, "height": 400}));
     let id = run(&mut app, "shape.rectangle", json!({"x": 10, "y": 10, "width": 100, "height": 50}))["id"].clone();
     run(&mut app, "select.set", json!({ "ids": [id] }));
@@ -75,7 +75,7 @@ fn enter_modifiers_set_copy_and_proportional() {
     }
     // The Artboard tool's W: Cmd+Enter keeps the artboard's proportions.
     let board = |mods| {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
         run(&mut app, "file.new", json!({"width": 200, "height": 150}));
         app.run("tool.select", json!({"tool": "artboard"})).unwrap();
         // With the Artboard tool the panel shows the artboard's fields.

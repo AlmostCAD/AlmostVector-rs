@@ -234,6 +234,7 @@ pub const PREF_SPECS: &[PrefSpec] = &[
     p!("unitsType", "Units", "", "Type", choice(UNITS)),
     p!("unitsAsianType", "Units", "", "East Asian Type", choice(EAST_ASIAN_UNITS)),
     p!("numbersWithoutUnitsArePoints", "Units", "", "Numbers Without Units Are Points", bool),
+    p!("cadCoordinates", "Units", "", "Origin at Bottom Left, Y Up", bool),
     p!("identifyObjectsBy", "Units", "", "Identify Objects By", choice(&[("objectName", "Object Name"), ("xmlId", "XML ID")])),
     // Guides & Grid
     p!("guideColor", "Guides & Grid", "Guides", "Color", color),

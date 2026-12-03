@@ -40,7 +40,7 @@ use vectorcraft_color::Color;
 use vectorcraft_doc::{LAYER_COLORS, LayerColor, VIDEO_PIXEL_ASPECT_RANGE};
 use vectorcraft_engine::cmd::color_value;
 use vectorcraft_engine::cmd::newdoc::DocSettings;
-use vectorcraft_geom::{Point, Rect};
+use vectorcraft_geom::Rect;
 
 use crate::VectorcraftApp;
 use crate::panels::artboards::{FILLS, fill_colors};
@@ -142,8 +142,8 @@ impl ArtboardOptionsValue {
 struct Setup {
     /// The lengths the fields keep and show.
     lengths: LengthUnits,
-    /// The ruler origin X and Y count from.
-    origin: Point,
+    /// How X and Y read: from the ruler origin, Y up with CAD readouts.
+    frame: vectorcraft_doc::Readout,
     /// The size presets of the Preset menu.
     presets: Vec<(&'static str, Vec<DocSettings>)>,
     /// The background colors [`FILLS`] stand for, in the document's color mode.
@@ -428,11 +428,11 @@ fn body(ui: &mut Ui, cx: &mut FormCx<'_, '_>, v: &mut ArtboardOptionsValue, s: &
     });
     v.reference = refi;
     let (r, at) = (v.placed(), vectorcraft_geom::reference_point(v.placed(), refi));
-    if let Some(typed) = length_row(ui, tl!("X:"), "x", at.x - s.origin.x, lengths) {
-        v.x = artboard_rect(r, refi, Some(typed + s.origin.x), None, None, None, false).x0;
+    if let Some(typed) = length_row(ui, tl!("X:"), "x", s.frame.shown_x(at.x), lengths) {
+        v.x = artboard_rect(r, refi, Some(typed + s.frame.origin.x), None, None, None, false).x0;
     }
-    if let Some(typed) = length_row(ui, tl!("Y:"), "y", at.y - s.origin.y, lengths) {
-        v.y = artboard_rect(r, refi, None, Some(typed + s.origin.y), None, None, false).y0;
+    if let Some(typed) = length_row(ui, tl!("Y:"), "y", s.frame.shown_y(at.y), lengths) {
+        v.y = artboard_rect(r, refi, None, Some(s.frame.placed_y(typed)), None, None, false).y0;
     }
     // Apply a Fit after the ordinary size and reference-point rows: they must not replace the chosen
     // artwork's position with one derived from the previous artboard rectangle.
@@ -555,7 +555,7 @@ fn present(app: &mut VectorcraftApp, mut value: ArtboardOptionsValue) -> Result<
     let artwork = app.session.active().and_then(|st| vectorcraft_render::encode::art_bounds(&st.doc));
     let setup = Setup {
         lengths: crate::canvas::rulers::general_lengths(app),
-        origin: app.ruler_origin(),
+        frame: app.readout(),
         presets: artboard_presets(app),
         fills,
         fit_bounds: [artwork, app.selection_bounds()],

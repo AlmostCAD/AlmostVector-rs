@@ -50,9 +50,9 @@ pub fn status_bar(app: &mut VectorcraftApp, ui: &mut Ui) {
     // first, then the position, before the message.
     let readouts = |ui: &mut Ui, _: &mut BodyCx<'_>| {
         // With no hover point the axes stay empty and keep their width.
-        let origin = app.ruler_origin();
+        let frame = app.readout();
         Row::new().gap(Gap::Item).fit_rank(2).show(ui, |ui, _| {
-            for (axis, value) in [("X", app.hover_doc.map(|p| p.x - origin.x)), ("Y", app.hover_doc.map(|p| p.y - origin.y))] {
+            for (axis, value) in [("X", app.hover_doc.map(|p| frame.shown(p).x)), ("Y", app.hover_doc.map(|p| frame.shown(p).y))] {
                 let text = value.map(|v| format!("{axis}: {}", unit.readout(v))).unwrap_or_default();
                 Text::new(text).role(TypeRole::Mono).shade(Shade::Muted).sample(format!("{axis}: -8888.88 {}", unit.suffix())).show(ui);
             }

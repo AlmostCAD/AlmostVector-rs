@@ -84,8 +84,11 @@ fn physical_num(v: f64) -> String {
     if !v.is_finite() || v <= 0.0 {
         return "0".into();
     }
+    // Six decimals past the leading zeros: a width in inches read back is the same size within a
+    // millionth of an inch over a whole sheet (three gave 0.008% too large a drawing: 200 pt is
+    // 2.7777… in, written 2.778in).
     let leading_zeros = (-v.log10().floor() as i32).max(0);
-    let decimals = (leading_zeros + 3).clamp(3, 14) as u8;
+    let decimals = (leading_zeros + 6).clamp(6, 14) as u8;
     let s = fmt_num(v, decimals);
     if s == "0" && v > 0.0 { format!("{v:.16}").trim_end_matches('0').trim_end_matches('.').to_string() } else { s }
 }

@@ -1047,7 +1047,7 @@ mod tests {
         let mut app = app();
         app.run("file.newPresets.save", json!({"name": "Zine", "width": "5.5 in", "height": "8.5 in", "units": "Inches"})).unwrap();
         open(&mut app);
-        assert_eq!(fields(&app)["units"], json!("Points"));
+        assert_eq!(fields(&app)["units"], json!("Inches"), "the General unit's default");
         set(&app, "units", json!("Millimeters")).unwrap();
         set(&app, "preset", json!("Zine")).unwrap();
         let f = fields(&app);

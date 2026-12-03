@@ -188,7 +188,7 @@ impl Shown {
 /// floating ones) keep their places in the documents' order, and a document with two views moves as one (#5663).
 #[test]
 fn a_drop_counts_the_documents_the_strip_does_not_show() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     for _ in 0..6 {
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     }
@@ -207,7 +207,7 @@ fn a_drop_counts_the_documents_the_strip_does_not_show() {
     assert_eq!(dropped(5, Some(2)), 2, "before document 2: the floating document 1 stays before it");
     assert_eq!(dropped(2, None), 5, "after the last tab");
     // Document 1 has two views, side by side on the strip.
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     for _ in 0..3 {
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     }
@@ -239,7 +239,7 @@ fn art_of(layers: &[Arc<vectorcraft_doc::Node>]) -> Vec<vectorcraft_doc::Node> {
 #[test]
 fn hints_name_keys_as_the_menus_do() {
     // A drawn frame gives the window its keymap, which the Search Commands shortcut is read from.
-    let mut app = crate::VectorcraftApp::new(Session::new(), crate::Services::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), crate::Services::default());
     crate::tests_synthetic::key_frame(&mut app, &crate::testing::ui_context(), vec![]);
     let text = |tool: &str| super::hint_segments(&app, tool).into_iter().map(|(s, _)| s).collect::<String>();
     for tool in vectorcraft_tools::catalog::all_tools().map(|t| t.id) {
@@ -266,7 +266,7 @@ fn hints_name_keys_as_the_menus_do() {
 #[test]
 fn the_app_bar_gives_up_its_right_hand_controls_in_order() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     // The bar is the shell's title bar, which only the whole window's frame draws.
     let mut bar = Shown::new(app, egui::vec2(1600.0, 600.0), |app, ui| app.ui(ui));
     // In the order the bar gives them up; the search's name goes on with its chord.
@@ -323,7 +323,7 @@ fn status_shown(app: crate::VectorcraftApp) -> Shown {
 /// An English test document with a status message, its status bar shown in a window 1400 points wide.
 fn status_readout_app() -> Shown {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     app.ui.status = "Saved recovery data for Untitled-1".to_owned();
     let mut bar = status_shown(app);
@@ -453,7 +453,7 @@ fn the_message_of_an_open_with_several_notes_lists_them_on_hover() {
 #[test]
 fn german_script_status_preserves_authored_error_and_translates_native_error() {
     crate::i18n::set_current(crate::i18n::Lang::from_code("de").expect("de registered"));
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     let failed = |app: &mut crate::VectorcraftApp, source: &str, frames: bool| {
         app.session.script_frames = frames;
         let r = app.run("script.run", json!({"source": source, "name": "t.js"}));
@@ -507,7 +507,7 @@ fn german_script_status_preserves_authored_error_and_translates_native_error() {
 #[test]
 fn plugin_notice_shows_after_the_plug_in_s_name_and_is_never_translated() {
     use vectorcraft_plugins::wat as tpl;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let install = |app: &mut crate::VectorcraftApp, id: &str, output: &str| {
         let module = wat::parse_str(tpl::returning(&tpl::manifest(id, "filter", "{}"), output)).unwrap();
@@ -787,7 +787,7 @@ fn background_activity_keeps_the_status_message_origin() {
 #[test]
 fn the_artboard_navigator_goes_to_artboards_and_fitting_shows_the_current_one() {
     use vectorcraft_geom::Point;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     // Three 200 × 100 artboards in a row, centred at x = 100, 320 and 540.
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("artboard.new", json!({})).unwrap();
@@ -826,7 +826,7 @@ fn the_artboard_navigator_goes_to_artboards_and_fitting_shows_the_current_one() 
 /// storytold/vectorcraft#2719: status-bar 100% matches Actual Size when Display Print Size is on.
 #[test]
 fn set_zoom_100_matches_actual_size_with_display_print_size() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.session.execute("prefs.set", &json!({"key": "displayPrintSize", "value": true})).unwrap();
     app.run("view.setZoom", json!({"zoom": 100})).unwrap();
@@ -837,7 +837,7 @@ fn set_zoom_100_matches_actual_size_with_display_print_size() {
 /// gets, as at 100%: 200% gives the view the zoom `view.setZoom` gives for 200%.
 #[test]
 fn the_zoom_field_sets_the_typed_zoom_at_any_ui_scaling() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.session.execute("prefs.set", &json!({"key": "displayPrintSize", "value": false})).unwrap();
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.session.prefs.ui_scaling = 1.5;
@@ -877,7 +877,7 @@ fn assert_status_coordinates(bar: &mut Shown, expected: Option<&str>) {
 #[test]
 fn status_coordinates_follow_global_ruler_origins_and_general_units() {
     use vectorcraft_geom::Point;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("view.globalRulers", json!({"global": true})).unwrap();
     app.session.active_mut().unwrap().mark_saved();
@@ -902,7 +902,7 @@ fn status_coordinates_follow_global_ruler_origins_and_general_units() {
 #[test]
 fn status_coordinates_follow_the_active_artboard_and_ruler_mode() {
     use vectorcraft_geom::Point;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("artboard.new", json!({"x": 700, "y": -250, "width": 200, "height": 150})).unwrap();
     app.hover_doc = Some(Point::new(760.0, -210.0));
@@ -928,7 +928,7 @@ fn status_coordinates_follow_the_active_artboard_and_ruler_mode() {
 
 #[test]
 fn status_coordinates_handle_missing_pointer_or_document() {
-    let mut bar = status_shown(crate::VectorcraftApp::new(Session::new(), Default::default()));
+    let mut bar = status_shown(crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default()));
     assert_status_coordinates(&mut bar, None);
     bar.app().hover_doc = Some(vectorcraft_geom::Point::new(42.0, -21.0));
     assert_status_coordinates(&mut bar, Some("X: 42.00 pt  Y: -21.00 pt"));
@@ -972,7 +972,7 @@ fn status_coordinates_keep_the_inspected_point_relative_after_an_origin_change()
 /// centers on it, and the list closes.
 #[test]
 fn the_artboard_navigator_lists_the_artboards_by_number_and_name() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     app.run("artboard.setProps", json!({"index": 0, "name": "Front"})).unwrap();
     app.run("artboard.setProps", json!({"index": 1, "name": "Back"})).unwrap();
@@ -1015,7 +1015,7 @@ fn properties(app: &mut crate::VectorcraftApp, ui: &mut egui::Ui) {
 }
 
 fn artboard_navigation_app(tool: &str) -> (Shown, vectorcraft_doc::NodeId) {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -1199,7 +1199,7 @@ fn the_tab_title_names_the_opacity_mask_while_it_is_edited() {
 /// #3797: each document's tab names its own Outline or Preview.
 #[test]
 fn only_the_outlined_documents_tab_reads_outline() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     app.run("view.outline", json!({})).unwrap();
@@ -1218,7 +1218,7 @@ fn control_shown(app: crate::VectorcraftApp) -> Shown {
 #[test]
 fn the_circle_tool_s_from_center_checkbox_sets_the_option() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.select_tool("circle");
     let mut bar = control_shown(app);
@@ -1245,7 +1245,7 @@ fn isolation_button(bar: &mut Shown) -> Option<Target> {
 /// canvas and takes no layout height from it (#3126).
 #[test]
 fn the_isolation_bar_does_not_take_layout_height_from_the_canvas() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap();
     // Where the canvas starts below the tabs, as the frame laid it out.
@@ -1306,7 +1306,7 @@ fn isolation_back(bar: &mut Shown, name: &str) -> Target {
 #[test]
 fn isolation_bar_navigation_and_back_button_steps_up() {
     use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let rect = |app: &mut crate::VectorcraftApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap()
@@ -1361,7 +1361,7 @@ fn isolation_bar_navigation_and_back_button_steps_up() {
 #[test]
 fn isolation_bar_back_button_steps_up_through_sublayers() {
     use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let top = app.session.active().unwrap().doc.layers[0].id;
     let mid = NodeId(app.run("layer.newSublayer", json!({"parent": top.0, "name": "Sublayer B"})).unwrap()["id"].as_u64().unwrap());
@@ -1399,7 +1399,7 @@ fn isolation_bar_back_button_steps_up_through_sublayers() {
 #[test]
 fn isolation_bar_background_click_exits_nested_isolation() {
     use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let rect = |app: &mut crate::VectorcraftApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap()
@@ -1427,7 +1427,7 @@ fn isolation_bar_background_click_exits_nested_isolation() {
 /// open; the back arrow still ends it as Done does.
 #[test]
 fn isolation_bar_background_click_leaves_pattern_edit_open() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let f = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [f]})).unwrap();
@@ -1453,7 +1453,7 @@ fn isolation_bar_background_click_leaves_pattern_edit_open() {
 #[test]
 fn isolation_bar_background_click_stops_mask_editing() {
     use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     let obj = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 200, "height": 200})).unwrap()["id"].as_u64().unwrap();
     let m = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 200})).unwrap()["id"].as_u64().unwrap();
@@ -1474,7 +1474,7 @@ fn isolation_bar_background_click_stops_mask_editing() {
 /// group inside the symbol's art is isolated, and the symbol keeps the art drawn while editing.
 #[test]
 fn isolation_bar_background_click_leaves_nested_symbol_editing() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
     app.run("symbol.new", json!({"name": "Box"})).unwrap();
@@ -1515,7 +1515,7 @@ fn isolation_bar_background_click_leaves_nested_symbol_editing() {
 /// isolation mode as a click on the bar's empty space does.
 #[test]
 fn isolation_bar_click_on_the_current_name_exits() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let a = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap();
     app.run("object.isolate", json!({"id": a})).unwrap();
@@ -1532,7 +1532,7 @@ fn isolation_bar_click_on_the_current_name_exits() {
 #[test]
 fn the_isolation_bars_controls_have_screen_reader_names() {
     use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let rect = |app: &mut crate::VectorcraftApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap()
@@ -1599,7 +1599,7 @@ fn the_isolation_bars_controls_have_screen_reader_names() {
 #[test]
 fn the_control_bar_isolates_the_selected_object_and_exits_isolation_mode() {
     use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let rect = |app: &mut crate::VectorcraftApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap()
@@ -1664,7 +1664,7 @@ fn the_control_bar_isolates_the_selected_object_and_exits_isolation_mode() {
 #[test]
 fn the_control_bar_exits_symbol_editing_mode() {
     use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
     app.run("symbol.new", json!({"name": "Box"})).unwrap();
@@ -1713,7 +1713,7 @@ fn the_control_bar_exits_symbol_editing_mode() {
 /// panel's Convert buttons, as a path selected whole does; with the Selection tool it doesn't.
 #[test]
 fn a_blend_selected_with_direct_selection_shows_the_convert_buttons() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let rect = |app: &mut crate::VectorcraftApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap()
@@ -1730,7 +1730,7 @@ fn a_blend_selected_with_direct_selection_shows_the_convert_buttons() {
 /// or (off) zooms into the area dragged across.
 #[test]
 fn the_zoom_hint_follows_animated_zoom() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.select_tool("zoom");
     let mut bar = Shown::new(app, egui::vec2(1600.0, 300.0), super::hint_bar);
     let hint = |bar: &mut Shown| bar.settle().texts().into_iter().map(|t| t.text).collect::<String>();
@@ -1744,7 +1744,7 @@ fn the_zoom_hint_follows_animated_zoom() {
 /// With no document the window's title names the app.
 #[test]
 fn window_title_with_no_document_is_the_app_name() {
-    let app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     let title = super::window_title(&app);
     assert!(title.contains("AlmostVector"), "{title}");
 }
@@ -1752,7 +1752,7 @@ fn window_title_with_no_document_is_the_app_name() {
 /// The window's title names the active file and the app, and unsaved changes mark it.
 #[test]
 fn window_title_follows_the_active_file() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100, "name": "foo.svg"})).unwrap();
     let saved = super::window_title(&app);
     assert!(saved.contains("foo.svg") && saved.contains("AlmostVector"), "{saved}");
@@ -1768,7 +1768,7 @@ fn window_title_follows_the_active_file() {
 /// window and taskbar entry never read the same.
 #[test]
 fn a_nightly_window_title_carries_the_nightly_name() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     let nightly = crate::os_window::name_for(crate::os_window::LaunchIdentity::NightlyV1);
     assert_eq!(super::window_title_named(&app, nightly), "AlmostVector Nightly");
     app.run("file.new", json!({"width": 100, "height": 100, "name": "foo.svg"})).unwrap();
@@ -1798,7 +1798,7 @@ fn artboard_document_click_tab(bar: &mut Shown, index: usize) {
 }
 
 fn artboard_document_app() -> Shown {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 2})).unwrap();
     app.run("artboard.setProps", json!({"index": 0, "name": "Keep"})).unwrap();
     app.run("artboard.setProps", json!({"index": 1, "name": "Shown"})).unwrap();
@@ -1950,7 +1950,7 @@ fn press_f6(app: &mut crate::VectorcraftApp, modifiers: egui::Modifiers) {
 /// With no document open the commands are disabled and fail with "no document open".
 #[test]
 fn cmd_f6_goes_to_the_next_document_and_cmd_shift_f6_to_the_previous_one() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     assert!(!crate::menus::enabled(&app, "window.nextDocument") && !crate::menus::enabled(&app, "window.previousDocument"));
     assert_eq!(app.run("window.nextDocument", json!({})).unwrap_err(), "no document open");
     assert_eq!(app.run("window.previousDocument", json!({})).unwrap_err(), "no document open");
@@ -1982,7 +1982,7 @@ fn cmd_f6_goes_to_the_next_document_and_cmd_shift_f6_to_the_previous_one() {
     press_f6(&mut app, egui::Modifiers::COMMAND | egui::Modifiers::SHIFT);
     assert_eq!((app.session.active_index(), app.ui.home), (Some(2), None), "and Cmd+Shift+F6 the last");
     // One document: the keys keep it current.
-    let mut one = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut one = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     one.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     press_f6(&mut one, egui::Modifiers::COMMAND);
     press_f6(&mut one, egui::Modifiers::COMMAND | egui::Modifiers::SHIFT);
@@ -2230,7 +2230,7 @@ fn artboard_close_active_tab_properties_delete_uses_shown_board() {
 #[test]
 fn full_screen_modes_fill_the_screen_and_normal_mode_restores_the_window() {
     use craft::ui::shell::ScreenMode;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     for (kept, mode) in [(0, ScreenMode::Standard), (1, ScreenMode::FullScreenWithMenuBar), (2, ScreenMode::FullScreen), (3, ScreenMode::FullScreen)]
     {
         app.ui.screen_mode = kept;
@@ -2253,7 +2253,7 @@ fn the_shape_tools_control_bar_hides_and_shows_the_shape_widgets() {
     }
     let _language = RestoreLanguage(crate::i18n::current());
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].clone();
     let mut bar = control_shown(app);
@@ -2288,7 +2288,7 @@ fn the_control_bar_snapping_menu_shares_glyph_and_alignment_settings() {
     }
     let _language = RestoreLanguage(crate::i18n::current());
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.ui.view.snap_to_glyph = false;
     app.run("prefs.set", json!({"key": "alignmentGuides", "value": true})).unwrap();
@@ -2340,7 +2340,7 @@ fn the_control_bar_snapping_menu_shares_glyph_and_alignment_settings() {
     assert!(!app.session.prefs.alignment_guides);
     crate::prefs_dialog::snapshot(&mut app);
     let saved = serde_json::to_string(&app.ui.engine_prefs).unwrap();
-    let mut restored = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut restored = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     restored.ui.engine_prefs = serde_json::from_str(&saved).unwrap();
     crate::prefs_dialog::restore(&mut restored);
     assert_eq!(
@@ -2374,7 +2374,7 @@ fn the_control_bar_snapping_menu_shares_glyph_and_alignment_settings() {
 /// and changes nothing.
 #[test]
 fn control_bar_commands_set_its_place_and_groups() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     let edge = |app: &crate::VectorcraftApp, edge: &str| crate::menus::checked(app, "window.control.dock", &json!({ "edge": edge }));
     assert_eq!(app.run("window.control.dock", json!({"edge": "bottom"})).unwrap(), json!({"edge": "bottom"}));
     assert!(app.ui.control_bar_bottom);
@@ -2457,7 +2457,7 @@ fn open_control_bar_menu(bar: &mut Shown) {
 #[test]
 fn the_control_bar_keeps_its_label_and_menu_with_every_group_off() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].clone();
     app.run("select.set", json!({ "ids": [id] })).unwrap();
@@ -2488,7 +2488,7 @@ fn the_control_bar_keeps_its_label_and_menu_with_every_group_off() {
 fn the_control_bar_label_follows_every_selected_object() {
     use crate::tests_removeanchors::{control_frame, has};
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let id = |v: serde_json::Value| vectorcraft_doc::NodeId(v["id"].as_u64().unwrap());
     let r: Vec<_> = (0..3).map(|i| id(app.run("shape.rectangle", json!({"x": i * 30, "y": 10, "width": 20, "height": 20})).unwrap())).collect();
@@ -2511,7 +2511,7 @@ fn the_control_bar_label_follows_every_selected_object() {
 #[test]
 fn groups_that_are_off_leave_their_room_to_the_later_groups() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let ids: Vec<serde_json::Value> =
         [10, 100].iter().map(|x| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].clone()).collect();
@@ -2544,7 +2544,7 @@ fn groups_that_are_off_leave_their_room_to_the_later_groups() {
 #[test]
 fn the_artboard_tool_s_control_bar_follows_its_two_groups() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.select_tool("artboard");
     let mut bar = control_shown(app);
@@ -2605,7 +2605,7 @@ fn half_png(dir: &str) -> std::path::PathBuf {
 #[test]
 fn the_control_bar_leaves_members_out_in_its_priority_order() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let rect = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].clone();
     let path = half_png("control-bar-priority");
@@ -2670,7 +2670,7 @@ fn the_control_bar_leaves_members_out_in_its_priority_order() {
 #[test]
 fn the_type_groups_leave_the_control_bar_before_opacity_and_style() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let text = app.run("text.create", json!({"x": 10, "y": 100, "text": "Hi"})).unwrap()["id"].clone();
     app.run("select.set", json!({ "ids": [text] })).unwrap();
@@ -2691,7 +2691,7 @@ fn the_type_groups_leave_the_control_bar_before_opacity_and_style() {
 #[test]
 fn the_paragraph_link_stays_on_the_control_bar_after_its_align_buttons_leave() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let text = app.run("text.create", json!({"x": 10, "y": 100, "text": "Hi"})).unwrap()["id"].clone();
     app.run("select.set", json!({ "ids": [text] })).unwrap();
@@ -2711,7 +2711,7 @@ fn the_paragraph_link_stays_on_the_control_bar_after_its_align_buttons_leave() {
 #[test]
 fn the_vertical_alignment_buttons_leave_the_control_bar_before_opacity_and_style() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let area = json!({"x": 10, "y": 10, "text": "Hi", "area": {"width": 100, "height": 120}});
     let text = app.run("text.create", area).unwrap()["id"].clone();
@@ -2751,7 +2751,7 @@ fn caption(bar: &Shown, field: &str) -> Option<Target> {
 #[test]
 fn label_links_open_their_panels() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let path = half_png("control-bar-image-label");
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].clone();
@@ -2818,7 +2818,7 @@ fn label_links_open_their_panels() {
 fn the_anchor_points_group_holds_convert_and_anchors() {
     use crate::tests_removeanchors::{control_frame, has};
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap();
     app.select_tool("directSelection");
@@ -2840,7 +2840,7 @@ fn the_anchor_points_group_holds_convert_and_anchors() {
 #[test]
 fn the_control_bar_aligns_the_selected_artboards_with_the_artboard_tool() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("artboard.new", json!({"x": 150, "y": 40, "width": 60, "height": 80})).unwrap();
     app.select_tool("artboard");
@@ -2871,7 +2871,7 @@ fn the_control_bar_aligns_the_selected_artboards_with_the_artboard_tool() {
 #[test]
 fn the_control_bar_shows_the_distribute_buttons_for_two_or_more_objects() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let rect = |app: &mut crate::VectorcraftApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].clone()
@@ -2914,7 +2914,7 @@ fn the_control_bar_shows_the_distribute_buttons_for_two_or_more_objects() {
 #[test]
 fn the_control_bar_align_to_menu_chooses_what_align_aligns_to() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let rect = |app: &mut crate::VectorcraftApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 40, "width": 30, "height": 20})).unwrap()["id"].clone()
@@ -3056,7 +3056,7 @@ fn style_face(bar: &mut Shown, textures: &mut std::collections::HashMap<egui::Te
 #[test]
 fn the_control_bar_style_picker_is_a_swatch_of_the_linked_style() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 40, "height": 40})).unwrap();
     let mut bar = control_shown(app);
@@ -3096,7 +3096,7 @@ fn the_control_bar_style_picker_is_a_swatch_of_the_linked_style() {
 #[test]
 fn the_control_bar_shows_the_global_edit_options() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let rect = |app: &mut crate::VectorcraftApp, x: f64, size: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 20, "width": size, "height": size})).unwrap()["id"].clone()
@@ -3133,7 +3133,7 @@ fn the_control_bar_shows_the_global_edit_options() {
 #[test]
 fn the_control_bar_selects_similar_objects() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let rect = |app: &mut crate::VectorcraftApp, x: f64, color: &str| {
         let id = app.run("shape.rectangle", json!({"x": x, "y": 20, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap();

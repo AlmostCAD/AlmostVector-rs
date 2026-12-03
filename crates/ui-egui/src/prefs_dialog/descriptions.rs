@@ -167,6 +167,10 @@ pub(crate) const DESCRIPTIONS: &[(&str, &str)] = &[
     ("unitsType", "Type sizes, leading and baseline shift show in this unit, and numbers typed for them are read in it."),
     ("unitsAsianType", "The unit for East Asian type measurements, which no field uses yet."),
     ("numbersWithoutUnitsArePoints", "When on, a number typed without a unit into a field in picas is read in points."),
+    (
+        "cadCoordinates",
+        "When on, positions read from the artboard's bottom-left corner and Y counts up, as on a shop drawing. When off, they read from the ruler origin and Y counts down.",
+    ),
     ("identifyObjectsBy", "With XML ID, object names show as XML IDs in the Layers panel, the Variables panel and Layer Options."),
     // Guides & Grid
     (
@@ -249,7 +253,10 @@ pub(crate) const DESCRIPTIONS: &[(&str, &str)] = &[
         "The larger budget raises each object filter run's base instructions fivefold and keeps the same allowance per input byte; heavy filters, live effects, exporters and importers keep their own limits.",
     ),
     ("scratchPrimary", "The first scratch disk choice: Startup, None or a folder path; AlmostVector stores it but does not use scratch disks yet."),
-    ("scratchSecondary", "The second scratch disk choice: Startup, None or a folder path; AlmostVector stores it but does not use scratch disks yet."),
+    (
+        "scratchSecondary",
+        "The second scratch disk choice: Startup, None or a folder path; AlmostVector stores it but does not use scratch disks yet.",
+    ),
     // User Interface
     ("uiBrightness", "How light or dark the interface is."),
     ("uiColorScheme", "The set of colors the interface is drawn in."),

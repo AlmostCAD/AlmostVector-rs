@@ -37,6 +37,17 @@ pub use planar::{
 };
 pub use trap::{TRAP_HEIGHT_WIDTH_RANGE, TRAP_MAX_WIDTH, TRAP_MIN_WIDTH, trap_band};
 
+/// How far (relative to its radius) a result's cubic may stray from a circle and still be made the
+/// arc it is a piece of: the most a quarter circle's cubic strays from its circle (0.03%), with room.
+pub const ARC_RECOVERY: f64 = 5e-4;
+
+/// Make the cubics of an operation's result that lie on a circle true arcs again (docs/arcs.md,
+/// step D): a hole punched with a circle, the round end of a tab and the offset of an arc keep
+/// their arcs inside the drawing, as the DXF writer recovered them on the way out before.
+pub fn with_arcs(path: &mut vectorcraft_geom::PathData) {
+    path.recover_arcs(ARC_RECOVERY);
+}
+
 /// Errors from fallible operations.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum PathOpsError {

@@ -951,7 +951,7 @@ fn simplify_runs(sp: &SubPath, picked: &[bool], opts: &SimplifyOptions) -> (SubP
 fn with_handle(a: Anchor, out: bool, h: Point) -> Anchor {
     let (h_in, h_out) = if out { (a.h_in, h) } else { (h, a.h_out) };
     let kind = if a.kind == AnchorKind::Smooth { Anchor::with_handles(a.p, h_in, h_out).kind } else { AnchorKind::Corner };
-    Anchor { p: a.p, h_in, h_out, kind }
+    Anchor { p: a.p, h_in, h_out, kind, arc: 0.0 }
 }
 
 /// Ramer–Douglas–Peucker polyline reduction. Each point dropped is within `tol` of the line segment
@@ -1391,7 +1391,7 @@ pub fn add_anchor_points(path: &PathData) -> PathData {
                 let at = (2 * seg + 2) % v.len();
                 v[2 * seg].h_out = l.p1;
                 v[at].h_in = r.p2;
-                v[2 * seg + 1] = Anchor { p: l.p3, h_in: l.p2, h_out: r.p1, kind: AnchorKind::Smooth };
+                v[2 * seg + 1] = Anchor { p: l.p3, h_in: l.p2, h_out: r.p1, kind: AnchorKind::Smooth, arc: 0.0 };
             }
         }
         sp.anchors = v.into();

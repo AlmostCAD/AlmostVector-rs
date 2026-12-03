@@ -369,7 +369,7 @@ pub(crate) fn subpath(segs: &[Cubic], closed: bool) -> Option<SubPath> {
         let h_out = after.filter(|c| !straight(c)).map_or(p, |c| c[1]);
         let (vi, vo) = (p - h_in, h_out - p);
         let smooth = vi.hypot() > 1e-9 && vo.hypot() > 1e-9 && vi.cross(vo).abs() < 0.07 * vi.hypot() * vo.hypot() && vi.dot(vo) > 0.0;
-        anchors.push(Anchor { p, h_in, h_out, kind: if smooth { AnchorKind::Smooth } else { AnchorKind::Corner } });
+        anchors.push(Anchor { p, h_in, h_out, kind: if smooth { AnchorKind::Smooth } else { AnchorKind::Corner }, arc: 0.0 });
     }
     (n >= if closed { 2 } else { 1 }).then(|| SubPath::new(anchors, closed))
 }

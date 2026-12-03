@@ -93,14 +93,17 @@ pub fn ellipse(r: Rect) -> PathData {
     let ry = r.height() / 2.0;
     let kx = rx * KAPPA;
     let ky = ry * KAPPA;
-    let s = |p: Point, hin: Vec2| Anchor { p, h_in: p + hin, h_out: p - hin, kind: AnchorKind::Smooth };
+    let s = |p: Point, hin: Vec2| Anchor { p, h_in: p + hin, h_out: p - hin, kind: AnchorKind::Smooth, arc: 0.0 };
     let anchors = vec![
         s(Point::new(c.x - rx, c.y), Vec2::new(0.0, ky)),
         s(Point::new(c.x, c.y - ry), Vec2::new(-kx, 0.0)),
         s(Point::new(c.x + rx, c.y), Vec2::new(0.0, -ky)),
         s(Point::new(c.x, c.y + ry), Vec2::new(kx, 0.0)),
     ];
-    PathData::single(SubPath::new(anchors, true))
+    // A circle is four quarter arcs (docs/arcs.md); an ellipse's quarters are no arcs and stay cubics.
+    let mut path = PathData::single(SubPath::new(anchors, true));
+    path.mark_arcs();
+    path
 }
 
 /// Ellipse inscribed in `r` with `n` smooth anchors (at least 2) spaced evenly by angle, clockwise
@@ -121,7 +124,7 @@ pub fn ellipse_with_anchors(r: Rect, n: u32) -> PathData {
             let a = PI + step * f64::from(i);
             let p = Point::new(c.x + rx * a.cos(), c.y + ry * a.sin());
             let d = Vec2::new(-rx * a.sin(), ry * a.cos()) * k;
-            Anchor { p, h_in: p - d, h_out: p + d, kind: AnchorKind::Smooth }
+            Anchor { p, h_in: p - d, h_out: p + d, kind: AnchorKind::Smooth, arc: 0.0 }
         })
         .collect();
     let path = PathData::single(SubPath::new(anchors, true));
@@ -130,9 +133,11 @@ pub fn ellipse_with_anchors(r: Rect, n: u32) -> PathData {
     let Some(b) = path.bounds() else { return path };
     let fit = |want: f64, got: f64| if want > 0.0 && got > 0.0 { want / got } else { 1.0 };
     let (sx, sy) = (fit(r.width(), b.width()), fit(r.height(), b.height()));
-    path.transformed(
+    let mut path = path.transformed(
         kurbo::Affine::translate(r.origin().to_vec2()) * kurbo::Affine::scale_non_uniform(sx, sy) * kurbo::Affine::translate(-b.origin().to_vec2()),
-    )
+    );
+    path.mark_arcs();
+    path
 }
 
 /// How an ellipse or shape arc is closed or left open when cut between start and end angles.
@@ -206,10 +211,12 @@ pub fn ellipse_arc(r: Rect, start: f64, end: f64, mode: EllipseMode) -> PathData
         let h_in = if i == 0 { p } else { p - d };
         let h_out = if i == pieces { p } else { p + d };
         let kind = if i == 0 || i == pieces { AnchorKind::Corner } else { AnchorKind::Smooth };
-        anchors.push(Anchor { p, h_in, h_out, kind });
+        anchors.push(Anchor { p, h_in, h_out, kind, arc: 0.0 });
     }
     let closed = mode != EllipseMode::Arc;
-    PathData::single(SubPath::new(anchors, closed))
+    let mut path = PathData::single(SubPath::new(anchors, closed));
+    path.mark_arcs();
+    path
 }
 
 /// Cut or open any closed single-subpath `path` around `center` from `start_deg` to `end_deg`
@@ -323,7 +330,7 @@ fn contour_with_rounding(pts: &[Point], rounded: f64) -> PathData {
         let tangent = if sum_len > 1e-9 { sum / sum_len } else { Vec2::new(-u_in.y, u_in.x) };
         let h_in = p - tangent * (len_in * r_factor);
         let h_out = p + tangent * (len_out * r_factor);
-        anchors.push(Anchor { p, h_in, h_out, kind: AnchorKind::Smooth });
+        anchors.push(Anchor { p, h_in, h_out, kind: AnchorKind::Smooth, arc: 0.0 });
     }
     PathData::single(SubPath::new(anchors, true))
 }
@@ -416,10 +423,12 @@ pub fn circle_with_anchors_at(center: Point, radius: f64, points: &[Point]) -> P
             let a = start + t;
             let tangent = Vec2::new(-a.sin(), a.cos());
             let handle = |turn: f64| radius * 4.0 / 3.0 * (turn / 4.0).tan();
-            Some(Anchor { p, h_in: p - tangent * handle(t - prev), h_out: p + tangent * handle(next - t), kind: AnchorKind::Smooth })
+            Some(Anchor { p, h_in: p - tangent * handle(t - prev), h_out: p + tangent * handle(next - t), kind: AnchorKind::Smooth, arc: 0.0 })
         })
         .collect();
-    PathData::single(SubPath::new(anchors, true))
+    let mut path = PathData::single(SubPath::new(anchors, true));
+    path.mark_arcs();
+    path
 }
 
 /// Regular polygon with `sides` (≥ 3), first vertex straight up from the centre.
@@ -617,8 +626,10 @@ pub fn arc(a: Point, b: Point, slope: f64, closed: bool, _base_along_x: bool) ->
     let k = KAPPA * t.abs();
     let h1 = if k == 0.0 { a } else { a + (corner - a) * k };
     let h2 = if k == 0.0 { b } else { b + (corner - b) * k };
-    let mut anchors =
-        vec![Anchor { p: a, h_in: a, h_out: h1, kind: AnchorKind::Corner }, Anchor { p: b, h_in: h2, h_out: b, kind: AnchorKind::Corner }];
+    let mut anchors = vec![
+        Anchor { p: a, h_in: a, h_out: h1, kind: AnchorKind::Corner, arc: 0.0 },
+        Anchor { p: b, h_in: h2, h_out: b, kind: AnchorKind::Corner, arc: 0.0 },
+    ];
     if closed {
         anchors.push(Anchor::corner(Point::new(a.x, b.y)));
     }
@@ -730,7 +741,7 @@ impl CircularArc {
             let h_in = if i == 0 { p } else { p - d };
             let h_out = if i == pieces { p } else { p + d };
             let kind = if i == 0 || i == pieces { AnchorKind::Corner } else { AnchorKind::Smooth };
-            anchors.push(Anchor { p, h_in, h_out, kind });
+            anchors.push(Anchor { p, h_in, h_out, kind, arc: 0.0 });
         }
         PathData::single(SubPath::new(anchors, false))
     }
@@ -784,7 +795,13 @@ pub fn spiral(center: Point, radius: f64, decay_percent: f64, segments: u32, clo
         let d = Vec2::new(a.cos(), a.sin()) * (r * k) + Vec2::new(-a.sin(), a.cos()) * (r * dir);
         let h_in = p - d * inner;
         let h_out = p + d * outer;
-        anchors.push(Anchor { p, h_in: if i == 0 { p } else { h_in }, h_out: if i == segments { p } else { h_out }, kind: AnchorKind::Smooth });
+        anchors.push(Anchor {
+            p,
+            h_in: if i == 0 { p } else { h_in },
+            h_out: if i == segments { p } else { h_out },
+            kind: AnchorKind::Smooth,
+            arc: 0.0,
+        });
         r *= step_decay;
     }
     // Illustrator spirals wind inward from the outer point; reverse so the path starts at the centre end.
@@ -825,7 +842,7 @@ pub fn spiral_configured(center: Point, radius: f64, turns: f64, divergence: f64
         let d = Vec2::new(dx_du, dy_du) * (k / (steps as f64));
         let h_in = if i == 0 { p } else { p - d };
         let h_out = if i == steps { p } else { p + d };
-        anchors.push(Anchor { p, h_in, h_out, kind: AnchorKind::Smooth });
+        anchors.push(Anchor { p, h_in, h_out, kind: AnchorKind::Smooth, arc: 0.0 });
     }
     PathData::single(SubPath::new(anchors, false))
 }
@@ -1402,8 +1419,13 @@ mod tests {
         // The 8 anchors a rounded rectangle always had, from the top side's first one.
         let (r, rad) = (Rect::new(10.0, 20.0, 110.0, 70.0), 7.5);
         let (x0, y0, x1, y1, k) = (10.0, 20.0, 110.0, 70.0, rad * KAPPA);
-        let a =
-            |p: (f64, f64), hin: (f64, f64), hout: (f64, f64)| Anchor { p: p.into(), h_in: hin.into(), h_out: hout.into(), kind: AnchorKind::Corner };
+        let a = |p: (f64, f64), hin: (f64, f64), hout: (f64, f64)| Anchor {
+            p: p.into(),
+            h_in: hin.into(),
+            h_out: hout.into(),
+            kind: AnchorKind::Corner,
+            arc: 0.0,
+        };
         let want = vec![
             a((x0 + rad, y0), (x0 + rad - k, y0), (x0 + rad, y0)),
             a((x1 - rad, y0), (x1 - rad, y0), (x1 - rad + k, y0)),
@@ -1414,7 +1436,12 @@ mod tests {
             a((x0, y1 - rad), (x0, y1 - rad + k), (x0, y1 - rad)),
             a((x0, y0 + rad), (x0, y0 + rad), (x0, y0 + rad - k)),
         ];
-        assert_eq!(rounded_rectangle(r, rad).subpaths[0].anchors, want);
+        // the layout, and each corner (leaving anchors 1, 3, 5 and 7) is a true arc
+        let got = rounded_rectangle(r, rad);
+        let layout: Vec<Anchor> = got.subpaths[0].anchors.iter().map(|a| Anchor { arc: 0.0, ..*a }).collect();
+        assert_eq!(layout, want);
+        let arcs: Vec<usize> = (0..8).filter(|&i| got.subpaths[0].arc_at(i).is_some()).collect();
+        assert_eq!(arcs, [1, 3, 5, 7]);
         assert_eq!(corner_sources(r, [rad; 4]), [0, 1, 1, 2, 2, 3, 3, 0]);
         assert_eq!(rounded_rectangle(r, 0.0), rectangle(r));
     }

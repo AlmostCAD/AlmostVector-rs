@@ -486,6 +486,7 @@ fn apply_dab(sp: &mut SubPath, prm: &LiquifyParams, c: Point, prev: Point, dab: 
                 h_in: hi,
                 h_out: ho,
                 kind: if old.kind == AnchorKind::Smooth && prm.kind == LiquifyKind::Crystallize { AnchorKind::Corner } else { old.kind },
+                arc: 0.0,
             };
         }
     }

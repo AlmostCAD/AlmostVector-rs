@@ -142,8 +142,18 @@ impl VectorcraftApp {
         self.view().is_some_and(|v| v.outline)
     }
 
-    /// The zero point shown by rulers and position fields: the document's with global rulers, the
-    /// active artboard's with artboard rulers. Command coordinates stay absolute.
+    /// How positions read in the status bar, the panels and the fields: from the zero point of the
+    /// rulers (the document's with global rulers, the active artboard's with artboard rulers) with Y
+    /// down, or with Units › Origin at Bottom Left, Y Up from the active artboard's
+    /// bottom-left corner with Y up ([`vectorcraft_doc::Readout`]).
+    pub(crate) fn readout(&self) -> vectorcraft_doc::Readout {
+        self.session.readout(self.view().map_or(0, |v| v.artboard))
+    }
+
+    /// The rulers' zero point as the document keeps it: the document's with global rulers, the
+    /// active artboard's with artboard rulers (what a ruler-origin drag sets), whichever way
+    /// positions read ([`Self::readout`]).
+    #[cfg(test)]
     pub(crate) fn ruler_origin(&self) -> vectorcraft_geom::Point {
         let artboard = self.view().map_or(0, |v| v.artboard);
         self.session.active().map_or(vectorcraft_geom::Point::ZERO, |d| d.doc.ruler_origin_for(artboard))

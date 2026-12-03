@@ -149,7 +149,7 @@ fn a_retracted_handle_the_arrow_leaves_keeps_its_smooth_anchor_smooth() {
     // A smooth anchor whose outgoing handle is retracted, so it points toward the other handle's
     // end, level with it and across ↓; only the other handle, pointing up, changes.
     let (p0, p1) = (Point::new(100.0, 300.0), Point::new(200.0, 400.0));
-    let smooth = Anchor { p: p0, h_in: Point::new(0.0, 300.0), h_out: p0, kind: vectorcraft_geom::AnchorKind::Smooth };
+    let smooth = Anchor { p: p0, h_in: Point::new(0.0, 300.0), h_out: p0, kind: vectorcraft_geom::AnchorKind::Smooth, arc: 0.0 };
     let (s, id) = session_with(vec![Anchor::corner(Point::new(-200.0, 300.0)), smooth, Anchor::with_handles(p1, Point::new(200.0, 300.0), p1)]);
     let mut s = select(s, id, &[1]);
     let before = segment(&s, id);

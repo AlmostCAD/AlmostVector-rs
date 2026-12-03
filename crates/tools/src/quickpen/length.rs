@@ -212,7 +212,7 @@ pub fn with_length(sp: &SubPath, at_start: bool, length: f64) -> Option<SubPath>
             let prev = o.anchors.get_mut(n - 2)?;
             prev.h_out = prev.p + (prev.h_out - prev.p) * ratio;
             let end = o.anchors.get_mut(n - 1)?;
-            *end = Anchor { p: to, h_in: to + (last.h_in - last.p) * ratio, h_out: to + (last.h_out - last.p), kind: last.kind };
+            *end = Anchor { p: to, h_in: to + (last.h_in - last.p) * ratio, h_out: to + (last.h_out - last.p), kind: last.kind, arc: 0.0 };
         }
         EndShape::Arc { center, radius, sweep } => {
             let s = length / radius * sweep.signum();

@@ -123,9 +123,10 @@ pub(crate) fn open(app: &mut VectorcraftApp, kind: Kind, tool: &Value) {
     let Value::Object(opening) = opening(app, kind) else { return };
     let rows = rows(app, kind, &opening);
     let fields = fields_of(&rows, &opening);
+    let up = app.session.prefs.cad_coordinates;
     let dialog = HostedParamDialog::new(&ctx, kind.command(), fields, move |f| {
         if kind == Kind::Move {
-            link_distance_and_angle(f);
+            link_distance_and_angle(f, up);
         }
         let dialog = ParamDialog::new(kind.command(), kind.title(), rows.clone()).previews(true).values(Bind::bound(f));
         if kind == Kind::Move { dialog.remember(MOVE_KEY) } else { dialog }
@@ -200,6 +201,7 @@ fn opening(app: &VectorcraftApp, kind: Kind) -> Value {
     let mut fields = match kind {
         Kind::Move => {
             let [dx, dy, distance, angle] = offset(last_move(app).map_or([0.0; 2], |(dx, dy)| [dx, dy]));
+            let dy = vertical_field(dy, prefs.cad_coordinates);
             json!({"dx": dx, "dy": dy, "distance": distance, "angle": angle, POLAR_DISTANCE: distance, POLAR_ANGLE: angle})
         }
         Kind::Rotate => json!({"angle": 0}),
@@ -239,11 +241,18 @@ fn offset([dx, dy]: [f64; 2]) -> [f64; 4] {
     [dx, dy, dx.hypot(dy), (-dy).atan2(dx).to_degrees()].map(clean)
 }
 
+/// Move's Vertical field for a move of `dy` down the page, and the move down the page a Vertical
+/// field asks for (the same flip): with CAD readouts (`up`) a move up the page is a positive Vertical.
+fn vertical_field(dy: f64, up: bool) -> f64 {
+    if up { clean(-dy) } else { dy }
+}
+
 /// Move's Distance and Angle (fields `distance`, `angle`) and Horizontal and Vertical (`dx`, `dy`)
 /// are the same offset: the pair edited since the last call (the hidden polar fields hold the values
-/// then) sets the other.
-fn link_distance_and_angle(f: &mut DialogFields) {
+/// then) sets the other. With CAD readouts (`up`) Vertical counts up the page.
+fn link_distance_and_angle(f: &mut DialogFields, up: bool) {
     let [dx, dy, distance, angle] = ["dx", "dy", "distance", "angle"].map(|k| f.number(k).unwrap_or(0.0));
+    let dy = vertical_field(dy, up);
     let polar_edited = match (f.number(POLAR_DISTANCE), f.number(POLAR_ANGLE)) {
         (Some(d), Some(a)) => (d, a) != (distance, angle),
         _ => false,
@@ -257,6 +266,7 @@ fn link_distance_and_angle(f: &mut DialogFields) {
     } else {
         offset([dx, dy])
     };
+    let dy = vertical_field(dy, up);
     for (k, v) in [("dx", dx), ("dy", dy), ("distance", distance), ("angle", angle), (POLAR_DISTANCE, distance), (POLAR_ANGLE, angle)] {
         f.set(k, v);
     }
@@ -343,7 +353,7 @@ fn command(app: &VectorcraftApp, kind: Kind, f: &DialogFields, origin: Option<&V
     let number = |key: &str, default: f64| f.number(key).unwrap_or(default);
     let axis = f.text("axis").unwrap_or("");
     let mut params = match kind {
-        Kind::Move => json!({"dx": number("dx", 0.0), "dy": number("dy", 0.0)}),
+        Kind::Move => json!({"dx": number("dx", 0.0), "dy": vertical_field(number("dy", 0.0), app.session.prefs.cad_coordinates)}),
         Kind::Rotate => json!({"angle": number("angle", 0.0)}),
         Kind::Scale => {
             let sx = number("sx", 100.0);
@@ -523,7 +533,8 @@ mod tests {
     }
 
     /// #1915: Move's Distance and Angle follow Horizontal and Vertical, and they follow them back.
-    /// The angle is counter-clockwise on the page and Vertical is down = +, so 90° moves up.
+    /// The angle is counter-clockwise on the page and, with CAD readouts (the shop default),
+    /// Vertical is up = +, so 90° moves up; with Y down Vertical is down = +.
     #[test]
     fn move_takes_a_distance_and_an_angle() {
         let mut rig = Rig::new();
@@ -533,15 +544,15 @@ mod tests {
         rig.set("distance", json!(10.0));
         rig.set("angle", json!(90.0));
         rig.frame();
-        assert_eq!(fields(&rig), [0.0, -10.0, 10.0, 90.0]);
+        assert_eq!(fields(&rig), [0.0, 10.0, 10.0, 90.0]);
         rig.set("dx", json!(3.0));
         rig.set("dy", json!(4.0));
         rig.frame();
-        assert_eq!(fields(&rig), [3.0, 4.0, 5.0, -53.130102]);
+        assert_eq!(fields(&rig), [3.0, 4.0, 5.0, 53.130102]);
         rig.set("distance", json!(10.0));
         rig.set("angle", json!(270.0));
         rig.frame();
-        assert_eq!(fields(&rig), [0.0, 10.0, 10.0, -90.0], "270° is -90°");
+        assert_eq!(fields(&rig), [0.0, -10.0, 10.0, -90.0], "270° is -90°");
         rig.set("distance", json!(10.0));
         rig.set("angle", json!(90.0));
         rig.confirm();
@@ -549,6 +560,14 @@ mod tests {
         assert_eq!((cmd.as_str(), &p["dx"], &p["dy"]), ("object.move", &json!(0.0), &json!(-10.0)));
         let b = rig.bounds();
         assert_eq!((b.x0, b.y0), (100.0, 90.0));
+        // Y down: Vertical counts down the page
+        rig.app.run("prefs.set", json!({"key": "cadCoordinates", "value": false})).unwrap();
+        rig.open("object.move");
+        rig.set("distance", json!(10.0));
+        rig.set("angle", json!(90.0));
+        rig.frame();
+        assert_eq!(fields(&rig), [0.0, -10.0, 10.0, 90.0]);
+        rig.cancel();
     }
 
     /// A Distance and Angle set before the dialog's first frame, or just before OK, move by that
@@ -593,7 +612,7 @@ mod tests {
         rig.app.session.commit_interaction().unwrap();
         rig.app.run("object.rotate", json!({"angle": 90})).unwrap();
         rig.app.run("object.rotate", json!({"angle": -90})).unwrap();
-        assert_eq!(open(&mut rig).0, [20.0, 5.0]);
+        assert_eq!(open(&mut rig).0, [20.0, -5.0], "5 pt down the page reads -5 with Y up");
         rig.set("dx", json!(30));
         rig.set("dy", json!(0));
         rig.set("copy", json!(true));

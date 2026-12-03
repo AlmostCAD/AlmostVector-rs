@@ -259,7 +259,7 @@ fn to_subpath(segs: &[Cubic], map: &ToSource) -> Option<SubPath> {
         } else {
             AnchorKind::Corner
         };
-        anchors.push(Anchor { p, h_in, h_out, kind });
+        anchors.push(Anchor { p, h_in, h_out, kind, arc: 0.0 });
     }
     anchors.iter().all(|a| finite(a.p) && finite(a.h_in) && finite(a.h_out)).then(|| SubPath::new(anchors, true))
 }

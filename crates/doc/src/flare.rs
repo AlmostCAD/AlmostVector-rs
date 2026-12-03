@@ -167,6 +167,11 @@ fn comparable(n: &Node) -> Value {
                 for key in ["id", "bbox_angle"] {
                     m.remove(key);
                 }
+                // An anchor's bulge only marks its segment a true arc (docs/arcs.md): a shear and
+                // back drops it without moving the part.
+                if m.contains_key("p") {
+                    m.remove("arc");
+                }
                 if let Some(geom) = m.get_mut("geom")
                     && let Ok(g) = serde_json::from_value::<GradientGeom>(geom.clone())
                     && let Value::Object(geom) = geom

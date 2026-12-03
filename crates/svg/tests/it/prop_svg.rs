@@ -122,6 +122,7 @@ fn filled_ellipse_on_the_artboard_edge_survives_visually() {
         h_in: Point::new(i.0, i.1),
         h_out: Point::new(o.0, o.1),
         kind: AnchorKind::Smooth,
+        arc: 0.0,
     };
     let path = PathData::new(vec![SubPath::new(
         vec![

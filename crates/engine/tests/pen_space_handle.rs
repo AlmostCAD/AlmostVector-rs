@@ -376,7 +376,7 @@ fn pen_space_noncollinear_existing_noop_and_independent_corner_controls() {
 #[test]
 fn pen_space_noncollinear_decimal_translation_keeps_shape_and_real_edits_work() {
     let (mut s, id) = noncollinear_smooth_path();
-    let a = Anchor { p: Point::new(0.2, 0.2), h_in: Point::new(50.0, 100.0), h_out: Point::new(0.1, 25.2), kind: AnchorKind::Smooth };
+    let a = Anchor { p: Point::new(0.2, 0.2), h_in: Point::new(50.0, 100.0), h_out: Point::new(0.1, 25.2), kind: AnchorKind::Smooth, arc: 0.0 };
     std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(id).unwrap().path_data_mut().unwrap().subpaths[0].anchors[1] = a;
     let original = path(&s, id);
     let before = history(&s);

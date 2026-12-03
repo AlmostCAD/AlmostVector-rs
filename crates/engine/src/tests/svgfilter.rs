@@ -7,7 +7,7 @@ use crate::*;
 
 fn session() -> Session {
     let mut s = Session::new();
-    s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
+    s.execute("file.new", &json!({"width": 100, "height": 100, "units": "Points"})).unwrap();
     s
 }
 

@@ -598,7 +598,12 @@ currently describes them in prose, so MCP does not guess schemas or silently rem
 
 
 Coordinates are points in document space: y points down, the origin is the first artboard's top-left, and a new
-document is 612 × 792 (US Letter). New objects become the selection. Most commands act on the selection or on
+document is 612 × 792 (US Letter). What a person reads is different: positions in the rulers, the Info and
+Transform panels, the status bar and the fields count from the artboard's bottom-left corner with Y up and lengths
+show in inches (prefs `cadCoordinates` and `unitsGeneral`, the shop's defaults); `info.readout` answers with
+`coordinates: {origin, yUp, units}` and the readout as the panel shows it (`readout.shown`), so an agent can turn
+one into the other. A path segment that is a true arc carries its bulge (`arc` on the anchor it leaves,
+docs/arcs.md). New objects become the selection. Most commands act on the selection or on
 explicit `ids`. A command that leaves out an object selected inside a selected group also leaves it out when `ids`
 list it together with a group that holds it. The commands that select their `ids` first (`object.group`, the
 `object.arrange.*` commands, `object.move`, the Pathfinder commands and the others like them) refuse an id that names a

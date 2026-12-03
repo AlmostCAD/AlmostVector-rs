@@ -119,7 +119,7 @@ fn a_white_background_exports_opaque() {
 fn a_preset_starts_the_document_and_params_change_it() {
     let s = new_doc(json!({"preset": "a4"}));
     let d = &s.doc().unwrap().doc;
-    assert_eq!((d.units, d.color_mode, d.raster_effects_ppi), (Unit::Points, ColorMode::Cmyk, 300.0), "print sizes in prefs unitsGeneral");
+    assert_eq!((d.units, d.color_mode, d.raster_effects_ppi), (Unit::Inches, ColorMode::Cmyk, 300.0), "print sizes in prefs unitsGeneral");
     assert!((d.artboards[0].rect.height() - 841.89).abs() < 0.01);
     let s = new_doc(json!({"preset": "Web 1920×1080", "colorMode": "cmyk", "artboards": 2}));
     let d = &s.doc().unwrap().doc;
@@ -181,7 +181,7 @@ fn categories_list_generated_presets_with_neutral_names() {
     let letter = print.iter().find(|p| p["name"] == "Letter").unwrap();
     assert_eq!(
         (letter["size"].as_str(), letter["colorMode"].as_str(), letter["orientation"].as_str()),
-        (Some("612 × 792 pt"), Some("cmyk"), Some("portrait"))
+        (Some("8.5 × 11 in"), Some("cmyk"), Some("portrait"))
     );
     assert_eq!(presets(&mut s, "Film & Video").iter().find(|p| p["name"] == "4K UHD").unwrap()["size"], "3840 × 2160 px");
     for c in ["Mobile", "Web", "Print", "Film & Video", "Art & Illustration", "Branding", "Social", "Sheet Metal"] {
@@ -225,7 +225,7 @@ fn recent_remembers_the_last_sizes() {
     // The same size again moves to the front instead of repeating.
     s.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
     assert_eq!(presets(&mut s, "Recent").len(), 3);
-    assert_eq!(presets(&mut s, "Recent")[0]["size"], "300 × 200 pt");
+    assert_eq!(presets(&mut s, "Recent")[0]["size"], "4.1667 × 2.7778 in", "in the general unit, inches");
     for i in 0..20 {
         s.execute("file.new", &json!({"width": 100 + i, "height": 100})).unwrap();
     }
@@ -284,7 +284,7 @@ fn file_new_and_artboard_new_take_the_same_largest_side() {
     let s = new_doc(json!({"width": max, "height": 170078}));
     assert_eq!(boards(&s), [Rect::new(0.0, 0.0, max, 170078.0)]);
     let mut s = Session::new();
-    let err = s.execute("file.new", &json!({"width": max + 1.0, "height": 100})).unwrap_err().to_string();
+    let err = s.execute("file.new", &json!({"width": max + 1.0, "height": 100, "units": "Points"})).unwrap_err().to_string();
     assert!(err.contains("width and height must be more than 0 and at most 3999856 pt") && !err.contains('('), "{err}");
     let err = s.execute("file.new", &json!({"width": 100, "height": "1412 m", "units": "Meters"})).unwrap_err().to_string();
     assert!(err.contains(in_meters), "{err}");

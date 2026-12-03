@@ -623,6 +623,7 @@ pub(crate) mod testutil {
         ToolContext {
             doc: d,
             ruler_origin: d.ruler_origin_for(0),
+            readout: vectorcraft_doc::Readout::down(d.ruler_origin_for(0)),
             revision: (0, 0),
             selection: s,
             zoom: 1.0,

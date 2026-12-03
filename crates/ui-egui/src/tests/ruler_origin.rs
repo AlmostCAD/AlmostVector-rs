@@ -3,13 +3,12 @@
 use egui::{Event, Key, PointerButton, Pos2, Rect, Ui, pos2, vec2};
 use serde_json::json;
 use vectorcraft_doc::{NodeId, Unit};
-use vectorcraft_engine::Session;
 use vectorcraft_geom::Point;
 
 use crate::{VectorcraftApp, canvas, chrome, panels};
 
 fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.ui.view.rulers = true;
     app.ui.control_bar = true;

@@ -62,7 +62,10 @@ fn the_old_name_of_the_default_preset_still_works() {
     assert_eq!(old["settings"], now["settings"]);
     let v = s.execute("document.exportPdf", &json!({"preset": "vectorcraft default"})).unwrap();
     assert!(v["dataBase64"].is_string());
-    assert!(is_bad_params(s.execute("pdf.preset.save", &json!({"name": "VectorCraft Default"}))), "a saved preset cannot take the built-in's old name");
+    assert!(
+        is_bad_params(s.execute("pdf.preset.save", &json!({"name": "VectorCraft Default"}))),
+        "a saved preset cannot take the built-in's old name"
+    );
 }
 
 #[test]

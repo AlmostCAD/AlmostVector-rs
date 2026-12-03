@@ -161,9 +161,8 @@ impl GuideSnap {
     fn overlays(&self, cx: &ToolContext, vertical: bool, at: f64, pointer: Point) -> Vec<Overlay> {
         let mut o = self.snapped.clone();
         if cx.measurement_labels {
-            let origin = cx.ruler_origin;
-            let (axis, zero) = if vertical { ("X", origin.x) } else { ("Y", origin.y) };
-            o.push(Overlay::Measure { p: pointer, text: format!("{axis}: {}", cx.len(at - zero)) });
+            let (axis, reads) = if vertical { ("X", cx.readout.shown_x(at)) } else { ("Y", cx.readout.shown_y(at)) };
+            o.push(Overlay::Measure { p: pointer, text: format!("{axis}: {}", cx.len(reads)) });
         }
         o
     }

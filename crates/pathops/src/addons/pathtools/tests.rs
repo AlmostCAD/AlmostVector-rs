@@ -338,7 +338,7 @@ fn circle(n: usize) -> SubPath {
     let anchors = (0..n).map(|i| {
         let a = i as f64 * step;
         let (p, tan) = (pt(a.cos() * 100.0, a.sin() * 100.0), Vec2::new(-a.sin(), a.cos()));
-        Anchor { p, h_in: p - tan * k, h_out: p + tan * k, kind: AnchorKind::Smooth }
+        Anchor { p, h_in: p - tan * k, h_out: p + tan * k, kind: AnchorKind::Smooth, arc: 0.0 }
     });
     SubPath::new(anchors.collect(), true)
 }

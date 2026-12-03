@@ -2,8 +2,10 @@
 
 The classic AlmostVector (JavaScript, inches, Y up, every path made of lines, true arcs and
 cubics) was built for one shop job: drawing flat parts and sending them to the plasma table as a
-DXF in which a hole is one CIRCLE and a round corner one ARC. This fork keeps every path as cubics
-(points, y down), so the shop's arcs are recovered where it matters: on the way out to the DXF.
+DXF in which a hole is one CIRCLE and a round corner one ARC. This fork keeps its paths in points,
+y down, as anchors with cubic handles; since the `parity2` branch an arc segment also carries its
+bulge (docs/arcs.md), and arcs the drawing does not mark are still recovered on the way out to the
+DXF.
 
 This list is every classic feature a shop user relies on, checked against the fork: **present**,
 **partly** or **missing**, before and after the `parity` branch. The classic's tool specs with
@@ -16,7 +18,8 @@ from (only the published files are), so the list comes from its source (`src/cor
 | | present | partly | missing |
 |---|---:|---:|---:|
 | Before | 20 | 12 | 12 |
-| After | 41 | 1 | 2 |
+| After `parity` | 41 | 1 | 2 |
+| After `parity2` | 44 | 0 | 0 |
 
 ## DXF export for the plasma table
 
@@ -67,15 +70,15 @@ from (only the published files are), so the list comes from its source (`src/cor
 | 33 | Sheet sizes in New Document (3 × 8, 4 × 8, 4 × 10, 5 × 10, 5 × 20 ft) | missing | present | New Document › Sheet Metal |
 | 34 | ARCH C and ARCH D paper | missing | present | New Document › Print, after the paper sizes |
 | 35 | Shop swatches: cut, mark and bend lines, note, mild steel, stainless, aluminum | missing | present | Window › Swatch Libraries › Shop Lines; the colours are the DXF's shop layers' |
-| 36 | Inches (and feet-inches) as the units a shop user sees first | partly: a preference, points by default | partly | the general-units default is shared by many tests and the automation interface; not changed here |
-| 37 | CAD-style readouts: origin bottom-left, Y up | missing | missing | not built |
-| 38 | DXF import: ARC, CIRCLE and bulges read as true circles | present | present | |
+| 36 | Inches (and feet-inches) as the units a shop user sees first | partly: a preference, points by default | present | Preferences › Units › General starts on Inches (`prefs.unitsGeneral` "inches"), so a new document and New Document's presets are in inches; a set of preferences that chose Points keeps them; Feet & Inches stays one of the units. Stroke weights stay in points, as the classic shows them |
+| 37 | CAD-style readouts: origin bottom-left, Y up | missing | present | Preferences › Units › Origin at Bottom Left, Y Up (`prefs.cadCoordinates`, on by default; `vectorcraft_doc::Readout`): the rulers, the status bar, the Info panel (a move up is a positive H), the Transform panel and Control bar X/Y, the selected guides' fields, the Anchor Inspector, Artboard Options, the Move dialog's Vertical, the canvas move and guide labels, Document Info's artboard rows and `info.readout` (`coordinates`, `readout.shown`) all count from the artboard's bottom-left corner with Y up; a ruler origin the person moved stays theirs. Left: the shared ruler writes a tick below the zero point without its minus sign |
+| 38 | DXF import: ARC, CIRCLE and bulges read as true circles | present | present | and since `parity2` as the drawing's true arcs (row 44): a plasma DXF opened again has arc segments of the file's radii |
 | 39 | SVG, PDF and PNG export | present | present | |
 | 40 | Tools: pen, pencil, shapes, select, direct select, group select, lasso, scissors, add/delete anchor, measure, rotate, reflect, scale, shear, eyedropper, zoom, hand | present | present | |
 | 41 | Guides, snapping, smart guides, outline view, isolation mode | present | present | |
 | 42 | Select same fill / stroke / weight, next object above / below | present | present | |
 | 43 | Several drawings in tabs, autosave and recovery | present | present | |
-| 44 | Arcs stay true arcs inside the drawing (an arc segment kind in the path model) | missing | missing | the fork's paths are cubics; arcs are recovered on the way out (rows 1–6, 22, 25, 27) |
+| 44 | Arcs stay true arcs inside the drawing (an arc segment kind in the path model) | missing | present | [docs/arcs.md](arcs.md): an anchor carries the bulge of the arc segment leaving it (`b = tan(sweep/4)`, the DXF's sign), checked against its handles before use; circles, round corners and pies are drawn as arcs; transforms (a reflection turns them), reversing, Add Anchor Point, Pathfinder, Shape Builder and Offset Path keep them; save and open (also with Path Precision rounding), copy and paste keep them (older files read as before); a DXF opened again has them, and so do paths drawn from path data (`path.create`, which the agent tools use); a planted wrong bulge is ignored and never reaches the DXF. Left: the DXF takes an arc's circle from its exact cubic, not from the bulge number |
 
 ## Notes
 
@@ -86,3 +89,16 @@ from (only the published files are), so the list comes from its source (`src/cor
   polylines and splines) in inches, one drawing unit per inch, from the first artboard's
   bottom-left corner; `dxfPreset: "plasma"` gives the shop file. The DXF Options dialog (File ›
   Export As › DXF) starts on Plasma Table.
+
+## Where the `parity2` branch stopped
+
+- Rows 36, 37 and 44 are built. Their tests ran on the build PC: geom, cad, pathops, tools, doc
+  and format all pass; engine passes but for one plug-in test that raced another test (fixed:
+  the preferences read-root test now holds the plug-in folder lock); ui-egui passes but for two
+  clipboard tests whose app still read inches (fixed); clippy on cad, engine and ui-egui is clean.
+- The interface tests written before the shop's defaults read in points with Y down
+  (`testing::classic_session`); a Control bar test reads the shop's defaults.
+- Arc math uses `+ - * /` and `sqrt` only, so Pathfinder's pinned results match on every platform.
+- Left, in order: the last fixes' run (mcp, the plug-in and clipboard tests), a web build for the
+  hub, the ruler's minus sign below the zero point (row 37, a shared-ruler change), and the
+  "Later" list in [arcs.md](arcs.md).

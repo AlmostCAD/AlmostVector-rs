@@ -59,7 +59,7 @@ fn enter_at(s: &mut Session, x: f64, y: f64, texts: &[&str], keyboard: bool) -> 
 fn query_reports_the_defaults_and_accepts_them_back() {
     let mut s = session();
     let q = s.execute("document.setup", &json!({})).unwrap();
-    assert_eq!(q["units"], "Points");
+    assert_eq!(q["units"], "Inches", "a new document is in inches");
     assert_eq!(q["bleed"], json!([0.0, 0.0, 0.0, 0.0]));
     assert_eq!(q["gridColors"], json!(["#ffffff", "#cccccc"]));
     assert_eq!(q["gridColorsName"], "Light");
@@ -150,8 +150,8 @@ fn switch_units_steps_through_the_units_and_wraps() {
     assert_eq!((spec.label, spec.shortcut), ("Switch Units", Some("Cmd+Alt+Shift+U")));
     assert!(Session::new().execute("document.switchUnits", &json!({})).is_err(), "no document");
     let mut s = session();
-    assert_eq!(s.doc().unwrap().doc.units, Unit::Points);
-    let order = ["Picas", "Inches", "Millimeters", "Centimeters", "Pixels", "Feet & Inches", "Meters", "Yards", "Feet", "Points"];
+    assert_eq!(s.doc().unwrap().doc.units, Unit::Inches);
+    let order = ["Millimeters", "Centimeters", "Pixels", "Feet & Inches", "Meters", "Yards", "Feet", "Points", "Picas", "Inches"];
     for (i, label) in order.iter().enumerate() {
         assert_eq!(s.execute("document.switchUnits", &json!({})).unwrap(), json!({"units": label}));
         assert_eq!(s.doc().unwrap().doc.units.label(), *label);

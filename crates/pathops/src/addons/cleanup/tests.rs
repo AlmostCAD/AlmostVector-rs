@@ -110,7 +110,7 @@ fn generated(r: &mut Rng, n: usize, closed: bool) -> SubPath {
             }
             let handle = |r: &mut Rng| p + Vec2::new(r.pick(&[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1e-10, 1.0]), 0.0);
             let (h_in, h_out) = (handle(r), handle(r));
-            Anchor { p, h_in, h_out, kind: r.pick(&[AnchorKind::Corner, AnchorKind::Corner, AnchorKind::Smooth]) }
+            Anchor { p, h_in, h_out, kind: r.pick(&[AnchorKind::Corner, AnchorKind::Corner, AnchorKind::Smooth]), arc: 0.0 }
         })
         .collect();
     SubPath::new(anchors, closed)
@@ -229,7 +229,8 @@ fn duplicate_anchors_merge_keeping_the_outer_handles() {
 #[test]
 fn tiny_handles_retract() {
     let p = Point::new(5.0, 5.0);
-    let mut sp = SubPath::new(vec![Anchor { p, h_in: p - Vec2::new(0.004, 0.0), h_out: p + Vec2::new(3.0, 0.0), kind: AnchorKind::Smooth }], false);
+    let mut sp =
+        SubPath::new(vec![Anchor { p, h_in: p - Vec2::new(0.004, 0.0), h_out: p + Vec2::new(3.0, 0.0), kind: AnchorKind::Smooth, arc: 0.0 }], false);
     assert_eq!(retract_tiny_handles(&mut sp, 0.01), 1);
     let a = sp.anchors[0];
     assert_eq!((a.h_in, a.kind), (p, AnchorKind::Corner));

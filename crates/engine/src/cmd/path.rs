@@ -2444,7 +2444,7 @@ mod tests {
                     };
                     let (h_in, h_out) = (handle(&mut rng), handle(&mut rng));
                     let kind = if rng.below(2) == 0 { AnchorKind::Corner } else { AnchorKind::Smooth };
-                    Anchor { p, h_in, h_out, kind }
+                    Anchor { p, h_in, h_out, kind, arc: 0.0 }
                 })
                 .collect();
             let sp = SubPath::new(anchors, rng.below(2) == 0);
@@ -2459,8 +2459,8 @@ mod tests {
     #[test]
     fn a_smooth_join_of_three_anchors_keeps_the_handle_the_middle_one_got() {
         let o = Point::ZERO;
-        let left = Anchor { p: o, h_in: Point::new(-2.0, 0.0), h_out: o, kind: AnchorKind::Smooth };
-        let right = Anchor { p: o, h_in: o, h_out: Point::new(0.0, 5.0), kind: AnchorKind::Corner };
+        let left = Anchor { p: o, h_in: Point::new(-2.0, 0.0), h_out: o, kind: AnchorKind::Smooth, arc: 0.0 };
+        let right = Anchor { p: o, h_in: o, h_out: Point::new(0.0, 5.0), kind: AnchorKind::Corner, arc: 0.0 };
         let mut sp = SubPath::new(vec![left, Anchor::corner(o), right, Anchor::corner(Point::new(10.0, 0.0))], false);
         assert_eq!(merge_coincident(&mut sp, |i| i < 3, Some(true)), 2);
         let a = sp.anchors[0];

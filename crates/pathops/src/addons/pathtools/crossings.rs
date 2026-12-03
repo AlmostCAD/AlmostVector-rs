@@ -423,7 +423,7 @@ pub fn insert_at(sp: &SubPath, places: &[(usize, f64)]) -> (SubPath, BTreeSet<us
             continue;
         }
         let made = pieces.windows(2).filter_map(|w| match w {
-            [a, b] => Some(Anchor { p: b.p0, h_in: a.p2, h_out: b.p1, kind: AnchorKind::Smooth }),
+            [a, b] => Some(Anchor { p: b.p0, h_in: a.p2, h_out: b.p1, kind: AnchorKind::Smooth, arc: 0.0 }),
             _ => None,
         });
         added.insert(seg, made.collect());

@@ -288,7 +288,14 @@ fn pf_outline_keeps_boundaries_that_differ_between_their_ends_at_coarse_precisio
     let ellipse = |rx: f64, ry: f64| PathData::from_bezpath(&kurbo::Ellipse::new((100.0, 100.0), (rx, ry), 0.0).to_path(1e-4));
     let s = vec![shape(ellipse(50.0, 50.0), 1), shape(ellipse(49.995, 20.0), 2)];
     let length = |r: &[Shape]| r.iter().map(|s| s.path.length()).sum::<f64>();
-    let expected = s[0].path.length() + s[1].path.length();
+    // The boundaries as a result has them: their cubics that lie on a circle are its true arcs
+    // (docs/arcs.md, step D), here the ellipse's two pointed ends.
+    let as_result = |p: &PathData| {
+        let mut p = p.clone();
+        with_arcs(&mut p);
+        p.length()
+    };
+    let expected = as_result(&s[0].path) + as_result(&s[1].path);
     for precision in [DEFAULT_PRECISION, 10.0] {
         let r = pathfinder_with(PathfinderOp::Outline, &s, precision);
         assert_eq!(r.len(), 2, "{precision} pt: {r:?}");

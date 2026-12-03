@@ -7,7 +7,6 @@
 use egui::accesskit::{Node, NodeId};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use serde_json::json;
-use vectorcraft_engine::Session;
 use vectorcraft_tools::{PointerEvent, PointerKind};
 
 use crate::VectorcraftApp;
@@ -30,7 +29,7 @@ struct App {
 impl App {
     /// A document with a 37 pt wide rectangle (selected) and a second, unselected one.
     fn new() -> Self {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         Self::over(app)
     }

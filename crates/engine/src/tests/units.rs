@@ -23,7 +23,7 @@ fn units(s: &Session) -> Unit {
 #[test]
 fn preferences_general_sets_the_open_documents_units_as_one_undo_step() {
     let mut s = session();
-    assert_eq!(s.general_unit(), Unit::Points);
+    assert_eq!(s.general_unit(), Unit::Inches, "a new document is in inches");
     let undo = s.doc().unwrap().history.undo.len();
     s.execute("prefs.set", &json!({"key": "unitsGeneral", "value": "Millimeters"})).unwrap();
     assert_eq!((units(&s), s.general_unit(), s.default_units()), (Unit::Millimeters, Unit::Millimeters, Unit::Millimeters));
@@ -32,7 +32,7 @@ fn preferences_general_sets_the_open_documents_units_as_one_undo_step() {
     s.execute("prefs.set", &json!({"values": {"unitsGeneral": "millimeters", "keyboardIncrement": 2}})).unwrap();
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1);
     s.execute("edit.undo", &json!({})).unwrap();
-    assert_eq!(units(&s), Unit::Points);
+    assert_eq!(units(&s), Unit::Inches, "undo takes the document back to the inches it started in");
     assert_eq!(s.prefs.units_general, "millimeters", "undo is the document's; the preference stays");
 }
 
@@ -52,7 +52,9 @@ fn preferences_general_with_document_units_false_sets_only_the_preference() {
 #[test]
 fn new_documents_start_in_the_preference_and_document_setup_only_changes_the_document() {
     let mut s = Session::new();
-    assert_eq!(s.general_unit(), Unit::Points, "no document: the preference");
+    assert_eq!(s.general_unit(), Unit::Inches, "no document: the preference, inches by default");
+    s.execute("prefs.set", &json!({"key": "unitsGeneral", "value": "points"})).unwrap();
+    assert_eq!(s.general_unit(), Unit::Points, "points stay a choice");
     s.execute("prefs.set", &json!({"key": "unitsGeneral", "value": "inches"})).unwrap();
     assert_eq!(s.general_unit(), Unit::Inches);
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
@@ -92,8 +94,8 @@ fn every_unit_is_a_units_choice() {
 fn stroke_and_type_units_are_preferences() {
     let mut s = session();
     s.execute("prefs.set", &json!({"values": {"unitsStroke": "millimeters", "unitsType": "pixels"}})).unwrap();
-    assert_eq!((s.unit(Measure::General), s.unit(Measure::Stroke), s.unit(Measure::Type)), (Unit::Points, Unit::Millimeters, Unit::Pixels));
-    assert_eq!(units(&s), Unit::Points, "they leave the document alone");
+    assert_eq!((s.unit(Measure::General), s.unit(Measure::Stroke), s.unit(Measure::Type)), (Unit::Inches, Unit::Millimeters, Unit::Pixels));
+    assert_eq!(units(&s), Unit::Inches, "they leave the document alone");
 }
 
 #[test]
@@ -176,7 +178,7 @@ fn east_asian_type_unit_is_a_preference_that_offers_q_and_ha() {
 }
 
 #[test]
-fn east_asian_type_unit_leaves_the_document_in_points() {
+fn east_asian_type_unit_leaves_the_document_units_alone() {
     let mut s = session();
     let id = s.execute("text.create", &json!({"x": 10, "y": 10, "text": "日本語"})).unwrap()["id"].clone();
     s.execute("select.set", &json!({ "ids": [id] })).unwrap();
@@ -184,7 +186,7 @@ fn east_asian_type_unit_leaves_the_document_in_points() {
     let before = s.doc().unwrap().doc.clone();
     s.execute("prefs.set", &json!({"key": "unitsAsianType", "value": "q"})).unwrap();
     let after = &s.doc().unwrap().doc;
-    assert_eq!(units(&s), Unit::Points);
+    assert_eq!(units(&s), Unit::Inches);
     assert_eq!(after.units, before.units);
     let size = |d: &vectorcraft_doc::Document| match &d.node(NodeId(id.as_u64().unwrap())).unwrap().kind {
         NodeKind::Text(t) => (t.first_style().size, t.first_style().leading),

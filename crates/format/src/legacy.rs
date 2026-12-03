@@ -30,7 +30,13 @@ fn anchor_to_v1(a: &mut Value) {
     let Some(p) = o.get("p").and_then(point) else { return };
     let handle = |k: &str| o.get(k).and_then(point).unwrap_or_else(|| p.clone());
     let kind = o.get("kind").cloned().unwrap_or_else(|| json!("Corner"));
+    // A true arc's bulge goes along: the apps that read v1 skip a key they don't know, and this
+    // one reads the arc back (docs/arcs.md).
+    let arc = o.get("arc").cloned();
     *a = json!({ "p": p, "in": handle("in"), "out": handle("out"), "kind": kind });
+    if let (Some(arc), Some(m)) = (arc, a.as_object_mut()) {
+        m.insert("arc".into(), arc);
+    }
 }
 
 #[cfg(test)]

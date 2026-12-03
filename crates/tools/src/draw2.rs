@@ -246,7 +246,7 @@ pub fn catmull_rom(points: &[(Point, bool)], closed: bool) -> SubPath {
             anchors.push(Anchor::corner(p));
             continue;
         }
-        anchors.push(Anchor { p, h_in: p - t, h_out: p + t, kind: AnchorKind::Smooth });
+        anchors.push(Anchor { p, h_in: p - t, h_out: p + t, kind: AnchorKind::Smooth, arc: 0.0 });
     }
     SubPath::new(anchors, closed && n > 2)
 }
@@ -266,7 +266,7 @@ pub fn curvature_spline(points: &[(Point, bool)], closed: bool) -> SubPath {
             .then(|| (points.get((i + n - 1) % n), points.get((i + 1) % n)))
             .and_then(|(prev, next)| Some((prev?.0, next?.0)));
         anchors.push(match neighbours.and_then(|(prev, next)| smooth_handles(prev, p, next)) {
-            Some((h_in, h_out)) => Anchor { p, h_in, h_out, kind: AnchorKind::Smooth },
+            Some((h_in, h_out)) => Anchor { p, h_in, h_out, kind: AnchorKind::Smooth, arc: 0.0 },
             None => Anchor::corner(p),
         });
     }

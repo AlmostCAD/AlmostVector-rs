@@ -578,6 +578,7 @@ impl Session {
         let cx = ToolContext {
             doc: &st.doc,
             ruler_origin: st.doc.ruler_origin_for(view.artboard),
+            readout: st.doc.readout_for(view.artboard, self.prefs.cad_coordinates),
             revision: (st.uid, st.revision),
             selection: &st.selection,
             zoom: view.zoom,

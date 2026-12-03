@@ -131,7 +131,8 @@ fn trim_end(sp: &SubPath, cut: f64) -> Option<SubPath> {
             a.h_out = part.p1;
         }
         if let Some(a) = s.anchors.last_mut() {
-            *a = if line { Anchor::corner(part.p3) } else { Anchor { p: part.p3, h_in: part.p2, h_out: part.p3, kind: AnchorKind::Corner } };
+            *a =
+                if line { Anchor::corner(part.p3) } else { Anchor { p: part.p3, h_in: part.p2, h_out: part.p3, kind: AnchorKind::Corner, arc: 0.0 } };
         }
         break;
     }
@@ -171,7 +172,7 @@ fn bezier_end(mut s: SubPath, len: f64) -> Option<SubPath> {
     }
     let ext = c.subsegment(0.0..hi);
     s.anchors.get_mut(k - 2)?.h_out = ext.p1;
-    *s.anchors.last_mut()? = Anchor { p: ext.p3, h_in: ext.p2, h_out: ext.p3, kind: AnchorKind::Corner };
+    *s.anchors.last_mut()? = Anchor { p: ext.p3, h_in: ext.p2, h_out: ext.p3, kind: AnchorKind::Corner, arc: 0.0 };
     Some(s)
 }
 
@@ -214,7 +215,7 @@ fn arc_end(mut s: SubPath, len: f64) -> Option<SubPath> {
         let (q, t) = at(step * j as f64);
         let h_out = if j < pieces { q + t * h } else { q };
         let kind = if j < pieces { AnchorKind::Smooth } else { AnchorKind::Corner };
-        s.anchors.push(Anchor { p: q, h_in: q - t * h, h_out, kind });
+        s.anchors.push(Anchor { p: q, h_in: q - t * h, h_out, kind, arc: 0.0 });
     }
     Some(s)
 }

@@ -160,14 +160,9 @@ fn polar(p: Point, h: Point) -> Option<(f64, f64)> {
 /// What the Anchor Inspector shows for the selection.
 pub(crate) fn readout(app: &VectorcraftApp) -> Readout {
     let Some((a, count)) = first_anchor(app) else { return Readout { count: 0, anchor: None } };
-    let origin = app.ruler_origin();
+    let at = app.readout().shown(a.p);
     let handles = [a.h_in, a.h_out].map(|h| polar(a.p, h));
-    let anchor = AnchorReadout {
-        x: a.p.x - origin.x,
-        y: a.p.y - origin.y,
-        lengths: handles.map(|h| h.map_or(0.0, |h| h.0)),
-        angles: handles.map(|h| h.map(|h| h.1)),
-    };
+    let anchor = AnchorReadout { x: at.x, y: at.y, lengths: handles.map(|h| h.map_or(0.0, |h| h.0)), angles: handles.map(|h| h.map(|h| h.1)) };
     Readout { count, anchor: Some(anchor) }
 }
 
@@ -196,7 +191,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
     let anchor = readout.anchor.as_ref();
     let selected = app.session.active().is_some_and(|st| !st.selection.is_empty());
     let lengths = general_lengths(app);
-    let origin = app.ruler_origin();
+    let frame = app.readout();
     let mut points = app.addon_panels.inspector.points_per_segment;
     let mut set: Option<Value> = None;
     let mut action: Option<(&str, Value)> = None;
@@ -211,10 +206,12 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
         typed(field.id_salt(salt).enabled(enabled).show(ui).value())
     };
     let _ = Grid::new(&COLUMNS).show(ui, |ui, _| {
-        for (label, key, v, o) in [("X", "x", anchor.map(|a| a.x), origin.x), ("Y", "y", anchor.map(|a| a.y), origin.y)] {
+        for (label, key, v) in [("X", "x", anchor.map(|a| a.x)), ("Y", "y", anchor.map(|a| a.y))] {
             Text::new(tl!(label)).show(ui);
             if let Some(v) = length(ui, key, NumberField::length(tl!(label), Bind::given(v), lengths)) {
-                set = Some(json!({ key: v + o }));
+                // What was typed reads as the fields show: from the zero point, Y up with CAD readouts.
+                let placed = if key == "x" { v + frame.origin.x } else { frame.placed_y(v) };
+                set = Some(json!({ key: placed }));
             }
         }
         for (label, side, i) in [("In", "in", 0), ("Out", "out", 1)] {

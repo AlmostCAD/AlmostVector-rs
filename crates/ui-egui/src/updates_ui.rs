@@ -1,7 +1,6 @@
 //! Software updates: the check at startup, the startup prompt and the check-result dialog, both
 //! on the dialog host.
 
-
 use crate::VectorcraftApp;
 
 #[cfg(not(target_arch = "wasm32"))]

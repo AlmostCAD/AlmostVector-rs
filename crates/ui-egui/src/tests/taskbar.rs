@@ -13,7 +13,6 @@ use egui::{Key, Modifiers, Pos2, Rect, Ui, Vec2, vec2};
 use serde_json::json;
 use vectorcraft_doc::text::TextKind;
 use vectorcraft_doc::{NodeId, NodeKind};
-use vectorcraft_engine::Session;
 use vectorcraft_geom::Point;
 
 use crate::canvas::task_bar::{Offer, chip_paints, images_with_other_art, offered};
@@ -141,7 +140,7 @@ impl Rig {
 
 /// Shows `show` in a fixture of `room` for the length of `f`; the test keeps its own `app`.
 pub(super) fn driven<R>(app: &mut VectorcraftApp, room: Vec2, show: fn(&mut VectorcraftApp, &mut Ui), f: impl FnOnce(&mut Rig) -> R) -> R {
-    let held = Rc::new(RefCell::new(std::mem::replace(app, VectorcraftApp::new(Session::new(), Default::default()))));
+    let held = Rc::new(RefCell::new(std::mem::replace(app, VectorcraftApp::new(crate::testing::classic_session(), Default::default()))));
     let shown = Rc::clone(&held);
     let mut fx = Fixture::new(move |ui| show(&mut shown.borrow_mut(), ui));
     fx.room(room);
@@ -171,7 +170,7 @@ pub(crate) fn on_canvas<R>(app: &mut VectorcraftApp, f: impl FnOnce(&mut Rig) ->
 }
 
 fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
@@ -844,7 +843,7 @@ fn tools_offer_their_bar_or_none() {
     );
 
     // The Artboard tool offers the artboards' actions under the selected one, the Selection tool the object's.
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     let labels = |app: &mut VectorcraftApp| offer(app).map(|o| o.actions.iter().map(|a| a.0).collect::<Vec<_>>()).unwrap_or_default();
     app.select_tool("artboard");
@@ -868,7 +867,7 @@ fn tools_offer_their_bar_or_none() {
 
 /// Three 200 by 100 pt artboards with the Artboard tool, `selected` selected.
 fn rearrange_app(selected: serde_json::Value) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     app.select_tool("artboard");
     app.session.set_tool_option("selected", &selected);
@@ -1065,7 +1064,7 @@ fn rearrange_waiting_for_a_click_is_dropped_when_its_artboards_are_reordered() {
 /// artboard is locked; a locked artboard beside one already in its cell leaves no such message.
 #[test]
 fn rearrange_says_locked_only_when_every_selected_artboard_is_locked() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     let layout = json!({"layout": "row", "spacing": 10});
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3, "artboardLayout": layout})).unwrap();
     app.run("artboard.setProps", json!({"index": 0, "locked": true})).unwrap();

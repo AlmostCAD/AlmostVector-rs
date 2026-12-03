@@ -74,6 +74,14 @@ impl Session {
         self.unit(Measure::AsianType)
     }
 
+    /// How positions read in the active document with artboard `index` active: Units › Origin at
+    /// Bottom Left, Y Up ([`vectorcraft_doc::Readout`]); counted from zero, Y down, without a
+    /// document.
+    pub fn readout(&self, index: usize) -> vectorcraft_doc::Readout {
+        let y_up = self.prefs.cad_coordinates;
+        self.active().map_or(vectorcraft_doc::Readout { origin: vectorcraft_geom::Point::ZERO, y_up }, |d| d.doc.readout_for(index, y_up))
+    }
+
     /// Preferences ▸ Units ▸ General: the units new documents start in.
     pub fn default_units(&self) -> Unit {
         pref_unit(&self.prefs.units_general)

@@ -46,7 +46,8 @@ fn a_rectangle_corner_lands_on_another_objects_anchor() {
     pointer(&mut s, PointerKind::Drag, 202.0, 203.0);
     assert_eq!(labels(&mut s), [("anchor".to_string(), Point::new(200.0, 200.0))]);
     let measure = s.overlays(ViewInfo::default()).into_iter().find_map(|o| if let Overlay::Measure { text, .. } = o { Some(text) } else { None });
-    assert!(measure.as_deref().is_some_and(|t| t.starts_with("W: 102") && t.contains("H: 100")), "{measure:?}");
+    // 102 by 100 pt, in inches
+    assert!(measure.as_deref().is_some_and(|t| t.starts_with("W: 1.42") && t.contains("H: 1.39")), "{measure:?}");
     pointer(&mut s, PointerKind::Up, 202.0, 203.0);
     // The start lined up with the artboard's centre (y = 300), the corner on the anchor.
     assert_eq!(made(&s), Rect::new(200.0, 200.0, 302.0, 300.0));

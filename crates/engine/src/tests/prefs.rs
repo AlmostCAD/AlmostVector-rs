@@ -1083,7 +1083,7 @@ fn invoke_distance_guides_measures_the_selection_to_the_object_under_alt() {
         s.pointer(&PointerEvent::new(Move, 275.0, 125.0).with_mods(Mods { alt: true, ..Mods::default() }), v).unwrap();
         s.overlays(v).into_iter().filter_map(|o| if let Overlay::Distance { text, .. } = o { Some(text) } else { None }).collect::<Vec<_>>()
     };
-    assert_eq!(shown(&mut s, v), ["100.00 pt"], "the 100 pt gap; the tops and bottoms are level");
+    assert_eq!(shown(&mut s, v), ["1.39 in"], "the 100 pt gap in inches, the general unit; the tops and bottoms are level");
     s.execute("document.setUnits", &json!({"units": "Millimeters"})).unwrap();
     assert_eq!(shown(&mut s, v), ["35.28 mm"]);
     assert!(shown(&mut s, ViewInfo { smart_guides: false, ..v }).is_empty(), "View › Smart Guides off");

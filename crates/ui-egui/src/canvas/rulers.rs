@@ -89,11 +89,18 @@ fn axis(unit: Unit, per_doc: f64) -> RulerText {
     RulerText::new(RulerUnits::new(per_doc, Ticks::decimal(unit == Unit::Pixels)).with_labels(TickLabels::Signed), unit_kind(unit))
 }
 
-/// Both axes in the General unit, from the ruler origin.
+/// Both axes in the General unit, from the zero point positions read from ([`VectorcraftApp::readout`]). With CAD
+/// readouts that is the artboard's bottom-left corner and the left ruler counts up the page: it writes each tick's
+/// distance from the zero point, which reads upward from the corner.
+// PLAN: the shared ruler counts its y axis down the page only, so with Y up a tick below the zero point reads its
+// distance without a minus sign; a signed upward axis needs the ruler to take one (craft-libs).
 fn document(app: &VectorcraftApp) -> (RulerText, RulerText, Point) {
     let unit = app.session.general_unit();
     let text = axis(unit, 1.0 / unit.points());
-    (text, text, app.ruler_origin())
+    let frame = app.readout();
+    let y =
+        if frame.y_up { RulerText::new(RulerUnits::new(1.0 / unit.points(), Ticks::decimal(unit == Unit::Pixels)), unit_kind(unit)) } else { text };
+    (text, y, frame.origin)
 }
 
 /// The rulers of the document's General unit, for the fields that count positions as the rulers do.

@@ -218,11 +218,16 @@ fn offset_faces(parts: Vec<BezPath>, delta: f64, within: impl Fn(kurbo::Point, f
 /// If planar arrangement exceeds complexity or encounters a degenerate arrangement error,
 /// gracefully preserves `path` unchanged to prevent rendering crashes or disappearing artwork (#4145).
 /// Non-finite input returns an empty path.
+///
+/// The offset's cubics that lie on a circle (the offset of an arc is an arc) are true arcs
+/// ([`crate::with_arcs`]).
 pub fn offset_path(path: &PathData, delta: f64, join: Join, miter_limit: f64) -> PathData {
-    try_offset_path(path, delta, join, miter_limit).unwrap_or_else(|e| match e {
+    let mut out = try_offset_path(path, delta, join, miter_limit).unwrap_or_else(|e| match e {
         PathOpsError::NonFinite => PathData::default(),
         _ => path.clone(),
-    })
+    });
+    crate::with_arcs(&mut out);
+    out
 }
 
 /// An open subpath of three or more anchors whose last anchor lies within 1e-6 of its first (the

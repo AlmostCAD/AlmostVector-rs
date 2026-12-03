@@ -12,7 +12,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "Info",
         [],
         None,
-        "{} → {tool: the active tool's id, width?, height?: the sides of the selection's bounding box in pt (the box around the anchors selected with Direct Selection, when there are some), measured as prefs usePreviewBounds says; left out with nothing selected, readout?: what the Info panel shows for the tool in use: {kind: \"drag\", dx, dy, distance, angle} while the Selection, Direct Selection or Group Selection tool moves the selection or the Gradient tool draws a gradient vector on the art; {kind: \"scale\", width, height} (percent) during a Scale tool drag; {kind: \"rotate\", center: [x, y], angle: deg counter-clockwise, as object.rotate takes it} and {kind: \"reflect\", center, angle: the axis in deg counter-clockwise from horizontal, as object.reflect takes it} during a Rotate or Reflect tool drag; {kind: \"shear\", center, axis: 0 for a horizontal shear and 90 for a vertical one, angle: deg, as object.shear takes it} during a Shear tool drag; {kind: \"brush\", brush: name|null} while the Paintbrush is the tool; left out for any other tool and between drags. Lengths are in pt, a drag's angle is in deg counter-clockwise from the x axis, and center is the center of the selection's bounding box as the drag has carried it, in document coordinates}",
+        "{} → {tool: the active tool's id, width?, height?: the sides of the selection's bounding box in pt (the box around the anchors selected with Direct Selection, when there are some), measured as prefs usePreviewBounds says; left out with nothing selected, readout?: what the Info panel shows for the tool in use: {kind: \"drag\", dx, dy, distance, angle} while the Selection, Direct Selection or Group Selection tool moves the selection or the Gradient tool draws a gradient vector on the art; {kind: \"scale\", width, height} (percent) during a Scale tool drag; {kind: \"rotate\", center: [x, y], angle: deg counter-clockwise, as object.rotate takes it} and {kind: \"reflect\", center, angle: the axis in deg counter-clockwise from horizontal, as object.reflect takes it} during a Rotate or Reflect tool drag; {kind: \"shear\", center, axis: 0 for a horizontal shear and 90 for a vertical one, angle: deg, as object.shear takes it} during a Shear tool drag; {kind: \"brush\", brush: name|null} while the Paintbrush is the tool; left out for any other tool and between drags. Lengths are in pt, a drag's angle is in deg counter-clockwise from the x axis, and center is the center of the selection's bounding box as the drag has carried it, in document coordinates; the readout's shown: {dx, dy} (a drag) or {center: [x, y]} (rotate, reflect, shear) is the same as the Info panel reads it, from coordinates.origin with Y up when coordinates.yUp, coordinates: {origin: [x, y] in document coordinates, yUp: prefs cadCoordinates (the artboard's bottom-left corner, Y counting up), units: the general unit} how positions read in the panels, rulers and status bar}",
         always,
         readout
     )]
@@ -37,9 +37,24 @@ fn readout(s: &mut Session, _: &Value) -> Result<Value> {
         out["width"] = json!(w);
         out["height"] = json!(h);
     }
+    let artboard = s.last_view.artboard;
+    let frame = s.readout(artboard);
     if let Some(r) = s.tool_readout() {
-        out["readout"] = r.to_json();
+        let mut j = r.to_json();
+        let at = |p: vectorcraft_geom::Point| json!([p.x, p.y]);
+        match r {
+            vectorcraft_tools::Readout::Drag { dx, dy } => {
+                let d = frame.delta(vectorcraft_geom::Vec2::new(dx, dy));
+                j["shown"] = json!({"dx": d.x, "dy": d.y});
+            }
+            vectorcraft_tools::Readout::Rotate { center, .. }
+            | vectorcraft_tools::Readout::Reflect { center, .. }
+            | vectorcraft_tools::Readout::Shear { center, .. } => j["shown"] = json!({"center": at(frame.shown(center))}),
+            _ => {}
+        }
+        out["readout"] = j;
     }
+    out["coordinates"] = json!({"origin": [frame.origin.x, frame.origin.y], "yUp": frame.y_up, "units": s.general_unit().key()});
     Ok(out)
 }
 
@@ -159,5 +174,21 @@ mod tests {
         let mut s = session();
         let e = s.execute("info.readout", &json!({"tool": "scale"})).unwrap_err().to_string();
         assert!(e.contains("tool"), "{e}");
+    }
+
+    /// Parity row 37: the automation answer says how positions read, and a drag up the page reads
+    /// as a positive dY with CAD readouts (the shop default), negative without.
+    #[test]
+    fn the_readout_says_how_positions_read() {
+        let mut s = session();
+        let out = s.execute("info.readout", &json!({})).unwrap();
+        assert_eq!(out["coordinates"]["yUp"], json!(true));
+        assert_eq!(out["coordinates"]["units"], json!("inches"));
+        let ab = s.doc().unwrap().doc.artboards[0].rect;
+        assert_eq!(out["coordinates"]["origin"], json!([ab.x0, ab.y1]), "the artboard's bottom-left corner");
+        s.execute("prefs.set", &json!({"key": "cadCoordinates", "value": false})).unwrap();
+        let out = s.execute("info.readout", &json!({})).unwrap();
+        assert_eq!(out["coordinates"]["yUp"], json!(false));
+        assert_eq!(out["coordinates"]["origin"], json!([ab.x0, ab.y0]));
     }
 }

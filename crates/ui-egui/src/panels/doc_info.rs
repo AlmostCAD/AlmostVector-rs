@@ -441,7 +441,7 @@ mod tests {
     /// language: an artboard named like a label ("Units") is still a name.
     #[test]
     fn names_in_rows_are_told_from_labels() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("artboard.setProps", &json!({"index": 0, "name": "Units"})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi"})).unwrap();
@@ -459,7 +459,7 @@ mod tests {
 
     #[test]
     fn categories_filter_the_panel_and_save_writes_the_report() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi"})).unwrap();
         let text = painted(&mut app, "");
@@ -529,7 +529,7 @@ mod tests {
     /// writes every category.
     #[test]
     fn save_writes_the_category_the_panel_shows() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
         let text = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi"})).unwrap()["id"].clone();
@@ -574,7 +574,7 @@ mod tests {
     /// `document.info` and the saved report stay in English.
     #[test]
     fn values_follow_interface_language_and_keep_names() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
         app.session.execute("file.new", &json!({"width": 400, "height": 400, "units": "Millimeters"})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi"})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 80, "text": "Heavy", "font": "Source Sans 3", "style": "Black Wide"})).unwrap();
@@ -700,7 +700,7 @@ mod tests {
     /// artboards it has selected, following its selection without an edit to the document.
     #[test]
     fn document_shows_transparency_and_the_artboard_tools_selection() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("artboard.new", &json!({"x": 150, "y": 40, "width": 60, "height": 80})).unwrap();
         app.session.execute("artboard.setProps", &json!({"index": 1, "name": "Back"})).unwrap();
@@ -770,7 +770,7 @@ mod tests {
     /// document nothing is fetched and the stored result stays as it was.
     #[test]
     fn frames_that_fetch_nothing_reuse_the_cached_rows() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("file.new", &json!({"width": 200, "height": 100})).unwrap();
         let mut old: CopiedCache = None;
@@ -852,7 +852,7 @@ mod tests {
         fn thread_cpu_ns() -> Option<u128> {
             std::fs::read_to_string("/proc/thread-self/schedstat").ok()?.split_whitespace().next()?.parse().ok()
         }
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
         app.session.execute("file.new", &json!({"width": 2000, "height": 2000})).unwrap();
         let mut ids = vec![];
         for i in 0..OBJECTS {

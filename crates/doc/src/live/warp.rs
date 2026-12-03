@@ -559,7 +559,7 @@ fn map_pieces_within(path: &PathData, max_piece: f64, max: usize, f: &impl Fn(Po
         for i in 0..n {
             let a = &sp.anchors[i];
             let h_in = pending_in.take().unwrap_or_else(|| handle(a.p, a.h_in));
-            res.push(Anchor { p: f(a.p), h_in, h_out: handle(a.p, a.h_out), kind: a.kind });
+            res.push(Anchor { p: f(a.p), h_in, h_out: handle(a.p, a.h_out), kind: a.kind, arc: 0.0 });
             if i < segs {
                 let c = seg_cubic(sp, i);
                 let k = pieces(poly_len(&c), max_piece, MAX_PIECES);
@@ -570,7 +570,7 @@ fn map_pieces_within(path: &PathData, max_piece: f64, max: usize, f: &impl Fn(Po
                         last.h_out = handle(sub.p0, sub.p1);
                     }
                     if j + 1 < k {
-                        res.push(Anchor { p: f(sub.p3), h_in: handle(sub.p3, sub.p2), h_out: f(sub.p3), kind: Default::default() });
+                        res.push(Anchor { p: f(sub.p3), h_in: handle(sub.p3, sub.p2), h_out: f(sub.p3), kind: Default::default(), arc: 0.0 });
                     } else {
                         pending_in = Some(handle(sub.p3, sub.p2));
                     }

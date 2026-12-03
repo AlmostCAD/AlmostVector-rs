@@ -111,8 +111,8 @@ fn paint_block(ui: &mut Ui, p: &PaintLines) {
 /// What the panel reads from the document and the tool for its rows of numbers ([`Rows::of`]).
 struct Shown<'a> {
     units: Unit,
-    /// The rulers' zero point: X and Y count from it.
-    origin: Point,
+    /// How positions read: X and Y count from its zero point, Y up with CAD readouts.
+    frame: vectorcraft_doc::Readout,
     /// The document point under the pointer.
     pointer: Point,
     /// The sides and the center of the selection's bounding box.
@@ -141,10 +141,12 @@ impl Rows {
             Some(Readout::Rotate { center, .. } | Readout::Reflect { center, .. } | Readout::Shear { center, .. }) => *center,
             _ => s.pointer,
         };
-        let mut rows = Rows { left: vec![format!("X: {}", len(at.x - s.origin.x)), format!("Y: {}", len(at.y - s.origin.y))], right: vec![] };
+        let shown = s.frame.shown(at);
+        let mut rows = Rows { left: vec![format!("X: {}", len(shown.x)), format!("Y: {}", len(shown.y))], right: vec![] };
         match s.readout {
             Some(r @ Readout::Drag { dx, dy }) => {
-                rows.right = vec![format!("W: {}", len(*dx)), format!("H: {}", len(*dy))];
+                let d = s.frame.delta(vectorcraft_geom::Vec2::new(*dx, *dy));
+                rows.right = vec![format!("W: {}", len(d.x)), format!("H: {}", len(d.y))];
                 let (d, a) = r.distance_angle().unwrap_or_default();
                 rows.left.push(format!("D: {}", len(d)));
                 rows.right.push(format!("A: {a:.1}°"));
@@ -200,7 +202,7 @@ pub(crate) fn lines(app: &mut VectorcraftApp, ctx: &egui::Context) -> InfoLines 
     let rows = Rows::of(&Shown {
         units: app.session.general_unit(),
         // X and Y count from the rulers' zero point, as the rulers and the Transform panel do.
-        origin: app.ruler_origin(),
+        frame: app.readout(),
         pointer: app.hover_doc.unwrap_or_default(),
         size,
         readout: readout.as_ref(),
@@ -311,7 +313,14 @@ mod tests {
 
     fn shown(readout: Option<&Readout>, options: bool) -> Rows {
         let size = Some((100.0, 60.0, Point::new(100.0, 80.0)));
-        Rows::of(&Shown { units: Unit::Points, origin: Point::new(10.0, 20.0), pointer: Point::new(130.0, 40.0), size, readout, options })
+        Rows::of(&Shown {
+            units: Unit::Points,
+            frame: vectorcraft_doc::Readout::down(Point::new(10.0, 20.0)),
+            pointer: Point::new(130.0, 40.0),
+            size,
+            readout,
+            options,
+        })
     }
 
     fn strings(v: &[&str]) -> Vec<String> {
@@ -327,6 +336,21 @@ mod tests {
         run(&mut app, "object.scale", json!({"sx": 200}));
         let size = lines(&mut app, &crate::testing::ui_context()).type_block.map(|(_, size)| size);
         assert_eq!(size.as_deref(), Some("Size: 24 pt  Tracking: 0"));
+    }
+
+    /// Parity row 37: with CAD readouts Y counts up from the zero point and a move up the page is a
+    /// positive H, where Y down reads them the other way.
+    #[test]
+    fn cad_readouts_count_y_up_the_page() {
+        let size = Some((100.0, 60.0, Point::new(100.0, 80.0)));
+        let frame = vectorcraft_doc::Readout { origin: Point::new(10.0, 200.0), y_up: true };
+        let drag = Readout::Drag { dx: 0.0, dy: -40.0 };
+        let rows = |frame, readout| Rows::of(&Shown { units: Unit::Points, frame, pointer: Point::new(130.0, 40.0), size, readout, options: false });
+        let up = rows(frame, Some(&drag));
+        assert_eq!(up.left[..2], strings(&["X: 120 pt", "Y: 160 pt"]));
+        assert_eq!(up.right[1], "H: 40 pt");
+        let down = rows(vectorcraft_doc::Readout::down(frame.origin), Some(&drag));
+        assert_eq!((down.left[1].as_str(), down.right[1].as_str()), ("Y: -160 pt", "H: -40 pt"));
     }
 
     #[test]

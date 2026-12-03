@@ -1,6 +1,5 @@
 use craft::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog};
 use serde_json::json;
-use vectorcraft_engine::Session;
 use vectorcraft_tools::addons::parametric_shape::ShapeKind;
 
 use super::{ID, KIND, readout};
@@ -9,7 +8,7 @@ use crate::tests::panel_harness::Panel;
 use crate::{VectorcraftApp, menus};
 
 fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorcraftApp::new(crate::testing::classic_session(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app
 }
@@ -32,11 +31,11 @@ fn the_inspector_shows_the_selected_anchor_and_its_buttons_edit() {
             sel.anchors.insert(id, [(0, 1)].into_iter().collect());
         })
         .unwrap();
-    let origin = app.ruler_origin();
+    let frame = app.readout();
     let shown = readout(&app);
     assert_eq!(shown.count, 1);
     let a = shown.anchor.expect("the selected anchor");
-    assert_eq!((a.x, a.y), (110.0 - origin.x, 10.0 - origin.y), "positions are less the ruler origin");
+    assert_eq!((a.x, a.y), (frame.shown_x(110.0), frame.shown_y(10.0)), "positions read as the rulers count them");
     assert_eq!((a.lengths, a.angles), ([0.0, 0.0], [None, None]), "a zero-length handle has no angle");
     // Make Smooth gives the anchor handles, which the readout then shows.
     app.run("addon.pathtools.smooth", json!({})).unwrap();

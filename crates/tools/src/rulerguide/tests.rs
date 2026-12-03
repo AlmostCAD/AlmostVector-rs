@@ -639,7 +639,14 @@ fn ruler_guide_readouts_count_from_the_active_artboard_with_artboard_rulers() {
         (vectorcraft_doc::RulerMode::Global, 1, Point::new(5.0, 5.0)),
     ] {
         doc.rulers = rulers;
-        let c = ToolContext { ruler_origin: doc.ruler_origin_for(active), smart_guides: false, snap_to_point: false, ..cx(&doc, &selection, &paint) };
+        // Y down from the rulers' zero point (the readout without CAD readouts).
+        let c = ToolContext {
+            ruler_origin: doc.ruler_origin_for(active),
+            readout: vectorcraft_doc::Readout::down(doc.ruler_origin_for(active)),
+            smart_guides: false,
+            snap_to_point: false,
+            ..cx(&doc, &selection, &paint)
+        };
         assert_eq!(c.ruler_origin, zero, "{rulers:?} {active}");
         for vertical in [true, false] {
             let mut new = NewGuide::new(&c, vertical, None);

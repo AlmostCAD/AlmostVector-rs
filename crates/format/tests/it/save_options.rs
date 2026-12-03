@@ -218,7 +218,7 @@ fn art_outside_the_layers_counts_too() {
 /// `y` is 0), filled with a color whose components have many digits.
 fn precise_path(d: &mut Document, x: f64, y: f64) -> Node {
     let p = Point::new(x, y);
-    let a = Anchor { p, h_in: p, h_out: Point::new(x + 6.1234567, y - 0.00001), kind: Default::default() };
+    let a = Anchor { p, h_in: p, h_out: Point::new(x + 6.1234567, y - 0.00001), kind: Default::default(), arc: 0.0 };
     let sp = SubPath::new(vec![a, Anchor::corner(Point::new(x + 20.0, y))], false);
     let fill = Paint::solid(Color::rgb(0.02745098, 0.33333334, 0.9019608));
     Node::path(d.alloc_id(), PathData::single(sp), Appearance::basic(fill, Paint::None, 0.0))

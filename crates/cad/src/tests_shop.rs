@@ -363,3 +363,95 @@ fn shape_builder_faces_and_merges_keep_their_arcs() {
     assert!((sweeps - 360.0).abs() < 0.1, "the face's half and the merge's half make the whole disc: {sweeps}");
     assert!(of_kind(&out, "SPLINE").is_empty());
 }
+
+/// docs/arcs.md, step C: a circle drawn with true arcs is one CIRCLE of its exact radius, and a
+/// wrong bulge planted on a segment (a hand-edited file) never reaches the cut: the segment is the
+/// cubic it is, and the file is the same as without the bulge.
+#[test]
+fn true_arcs_go_out_exact_and_a_planted_wrong_bulge_never_reaches_the_cut() {
+    let d = plate();
+    let hole = d.layers[0].children().into_iter().flatten().filter_map(|n| n.path_data()).find(|p| p.arc_count() == 4);
+    assert!(hole.is_some(), "the hole is drawn as four true arcs");
+    let clean = run(&d, &plasma(&d));
+    let circles = of_kind(&clean, "CIRCLE");
+    assert_eq!(circles.len(), 1);
+    assert!((num(&circles[0], 40) - 0.25).abs() < 1e-9, "the arcs give the exact radius: {}", num(&circles[0], 40));
+    // A bulge of a near half turn planted on one quarter of the hole: no longer an arc of the path
+    let planted = doc(|d| {
+        let mut hole = circle(at(d, 2.5, 3.0), 0.25 * IN);
+        if let Some(a) = hole.subpaths[0].anchors.get_mut(1) {
+            a.arc = 0.4;
+        }
+        assert_eq!(hole.arc_count(), 3, "the wrong bulge is not an arc");
+        let (a, b) = (at(d, 1.0, 7.0), at(d, 7.0, 1.0));
+        vec![
+            node(d, shapes::rectangle(Rect::from_points(a, b)), Paint::solid(Color::rgb(0.5, 0.5, 0.5)), black()),
+            node(d, hole, Paint::None, black()),
+        ]
+    });
+    let out = run(&planted, &plasma(&planted));
+    assert_eq!(out.bytes, clean.bytes, "the cut is the same as the drawing's cubics say");
+}
+
+/// docs/arcs.md, step D: a hole punched with Minus Front and the offset of a circle (a kerf) are
+/// true arcs inside the drawing, on the circle they come from, not cubics recovered at export.
+#[test]
+fn a_punched_hole_and_an_offset_circle_are_true_arcs_in_the_drawing() {
+    let plate = shapes::rectangle(Rect::new(0.0, 0.0, 6.0 * IN, 4.0 * IN));
+    let centre = Point::new(3.0 * IN, 2.0 * IN);
+    let hole = circle(centre, 0.5 * IN);
+    let shapes_in =
+        [vectorcraft_pathops::Shape::new(plate, FillRule::NonZero, 1), vectorcraft_pathops::Shape::new(hole.clone(), FillRule::NonZero, 2)];
+    let punched = vectorcraft_pathops::pathfinder(vectorcraft_pathops::PathfinderOp::MinusFront, &shapes_in);
+    let arcs: usize = punched.iter().map(|s| s.path.arc_count()).sum();
+    assert!(arcs >= 2, "the hole keeps its arcs: {arcs}");
+    let kerf = offset_path(&hole, 0.03 * IN, Join::Round, 4.0);
+    assert!(kerf.arc_count() >= 2, "the offset of a circle is arcs: {}", kerf.arc_count());
+    for sp in &kerf.subpaths {
+        for i in 0..sp.segment_count() {
+            if let Some(b) = sp.arc_at(i) {
+                let n = sp.anchors.len();
+                let (c, r, _) = vectorcraft_geom::bulge::arc_of(sp.anchors[i].p, sp.anchors[(i + 1) % n].p, b).unwrap();
+                assert!(c.distance(centre) < 0.01 * IN && (r - 0.53 * IN).abs() < 0.001 * IN, "{c:?} {r}");
+            }
+        }
+    }
+}
+
+/// docs/arcs.md: a part sent to the plasma table and opened again is drawn with true arcs, on the
+/// circles the file gives, whether the file holds lines and arcs or polylines with bulges.
+#[test]
+fn a_plasma_dxf_opened_again_has_true_arcs_on_its_circles() {
+    let d = doc(|d| {
+        let (a, b) = (at(d, 1.0, 7.0), at(d, 7.0, 1.0));
+        vec![
+            node(d, shapes::rounded_rectangle(Rect::from_points(a, b), 0.5 * IN), Paint::None, black()),
+            node(d, circle(at(d, 2.5, 3.0), 0.25 * IN), Paint::None, black()),
+        ]
+    });
+    for geometry in [DxfGeometry::LinesArcs, DxfGeometry::Polylines] {
+        let out = run(&d, &DxfOptions { geometry, ..plasma(&d) });
+        let back = import(&out.bytes, &ImportOptions::default()).expect("read back").document;
+        // Every true arc's radius and the sweep each radius adds up to, in inches.
+        let mut radii: Vec<(f64, f64)> = vec![];
+        back.walk(|n| {
+            for sp in n.path_data().map(|p| p.subpaths.as_slice()).unwrap_or_default() {
+                let k = sp.anchors.len();
+                for i in 0..sp.segment_count() {
+                    let Some(b) = sp.arc_at(i) else { continue };
+                    let (_, r, sweep) = vectorcraft_geom::bulge::arc_of(sp.anchors[i].p, sp.anchors[(i + 1) % k].p, b).expect("an arc");
+                    match radii.iter_mut().find(|(x, _)| (x - r / IN).abs() < 1e-4) {
+                        Some((_, s)) => *s += sweep.abs().to_degrees(),
+                        None => radii.push((r / IN, sweep.abs().to_degrees())),
+                    }
+                }
+            }
+        });
+        radii.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert_eq!(radii.len(), 2, "{geometry:?}: the hole's and the corners' radii: {radii:?}");
+        for ((r, sweep), want) in radii.iter().zip([0.25, 0.5]) {
+            assert!((r - want).abs() < 1e-5, "{geometry:?}: radius {r} in, not {want}");
+            assert!((sweep - 360.0).abs() < 1e-3, "{geometry:?}: the arcs of radius {r} sweep {sweep}°, a whole turn");
+        }
+    }
+}

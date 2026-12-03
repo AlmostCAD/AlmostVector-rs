@@ -2477,6 +2477,7 @@ fn mixed_kinds() -> vectorcraft_geom::SubPath {
         h_in: Point::from(h_in),
         h_out: Point::from(h_out),
         kind,
+        arc: 0.0,
     };
     SubPath::new(
         vec![
